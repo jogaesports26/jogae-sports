@@ -15,6 +15,7 @@ export const RESERVED_SLUGS = new Set([
   'api',
   'assets',
   'admin',
+  'plataforma',
   'health',
   'healthz',
 ]);

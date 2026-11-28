@@ -1,5 +1,6 @@
 import {
   isOtpDevCodeExposed,
+  isResetTokenExposed,
   resolveCorsOrigins,
   resolveTrustProxy,
   validateEnv,
@@ -57,5 +58,23 @@ describe('isOtpDevCodeExposed', () => {
     expect(isOtpDevCodeExposed(undefined)).toBe(false);
     expect(isOtpDevCodeExposed('1')).toBe(false);
     expect(isOtpDevCodeExposed('TRUE')).toBe(true);
+  });
+});
+
+describe('isResetTokenExposed', () => {
+  it('fica desligada por padrão e sempre em produção', () => {
+    expect(isResetTokenExposed({})).toBe(false);
+    expect(
+      isResetTokenExposed({
+        NODE_ENV: 'production',
+        PASSWORD_RESET_EXPOSE_DEV_TOKEN: 'true',
+      }),
+    ).toBe(false);
+  });
+
+  it('liga em desenvolvimento quando pedida', () => {
+    expect(
+      isResetTokenExposed({ PASSWORD_RESET_EXPOSE_DEV_TOKEN: 'true' }),
+    ).toBe(true);
   });
 });

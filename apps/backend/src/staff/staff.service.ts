@@ -61,6 +61,7 @@ export class StaffService {
     const staff = await this.prisma.staffMember.update({
       where: { id },
       data: {
+        passwordChangedAt: dto.password ? new Date() : undefined,
         name: dto.name,
         permission: dto.permission,
         active: dto.active,

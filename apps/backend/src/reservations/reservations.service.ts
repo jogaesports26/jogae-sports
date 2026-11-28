@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { Coupon } from '@prisma/client';
+import type { Coupon, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CourtsService } from '../courts/courts.service';
 import { ReviewsService } from '../reviews/reviews.service';
@@ -244,6 +244,8 @@ export class ReservationsService {
           startsAt: { gte: start, lt: end },
           completedAt: null,
         },
+        // Resposta pública: custo e motivo da manutenção são do estabelecimento.
+        select: { id: true, courtId: true, startsAt: true, endsAt: true },
       }),
       this.prisma.priceRule.findMany({
         where: { courtId },
@@ -251,6 +253,13 @@ export class ReservationsService {
       }),
       this.prisma.recurringMaintenanceBlock.findMany({
         where: { courtId },
+        select: {
+          id: true,
+          courtId: true,
+          dayOfWeek: true,
+          startMinute: true,
+          endMinute: true,
+        },
         orderBy: [{ dayOfWeek: 'asc' }, { startMinute: 'asc' }],
       }),
     ]);
@@ -299,7 +308,6 @@ export class ReservationsService {
     this.assertMaxDuration(court.maxBookingMinutes, startsAt, endsAt);
 
     const basePrice = await this.calculatePrice(courtId, startsAt, endsAt);
-    await this.assertNoConflict(courtId, startsAt, endsAt);
 
     let couponId: string | undefined;
     let discountAmount: number | undefined;
@@ -322,11 +330,11 @@ export class ReservationsService {
     priceSnapshot = Math.round((priceSnapshot + equipmentTotal) * 100) / 100;
 
     const reservation = await this.prisma.$transaction(async (tx) => {
+      // Trava a quadra: a conferência de conflito e a gravação acontecem sem concorrência.
+      await this.lockCourt(tx, courtId);
+      await this.assertNoConflict(tx, courtId, startsAt, endsAt);
       if (couponId) {
-        await tx.coupon.update({
-          where: { id: couponId },
-          data: { usageCount: { increment: 1 } },
-        });
+        await this.redeemCoupon(tx, couponId);
       }
 
       return tx.reservation.create({
@@ -438,8 +446,11 @@ export class ReservationsService {
       );
     }
 
+    const court = await this.getPublicCourt(reservation.courtId);
+
+    // Quem remarca é o jogador: o valor acompanha o novo horário.
     const { startsAt, endsAt, oldStartsAt, oldEndsAt } =
-      await this.validateAndApplyReschedule(reservation, dto);
+      await this.validateAndApplyReschedule(reservation, court, dto, true);
 
     if (reservation.player) {
       await this.notificationsService.notifyReservationRescheduled(
@@ -802,7 +813,6 @@ export class ReservationsService {
     this.assertMaxDuration(court.maxBookingMinutes, startsAt, endsAt);
 
     const basePrice = await this.calculatePrice(courtId, startsAt, endsAt);
-    await this.assertNoConflict(courtId, startsAt, endsAt);
 
     if (dto.instructorId) {
       await this.instructorsService.findOneOrThrow(dto.instructorId, ownerId);
@@ -833,11 +843,11 @@ export class ReservationsService {
     priceSnapshot = Math.round((priceSnapshot + equipmentTotal) * 100) / 100;
 
     const reservation = await this.prisma.$transaction(async (tx) => {
+      // Trava a quadra: a conferência de conflito e a gravação acontecem sem concorrência.
+      await this.lockCourt(tx, courtId);
+      await this.assertNoConflict(tx, courtId, startsAt, endsAt);
       if (couponId) {
-        await tx.coupon.update({
-          where: { id: couponId },
-          data: { usageCount: { increment: 1 } },
-        });
+        await this.redeemCoupon(tx, couponId);
       }
 
       return tx.reservation.create({
@@ -932,8 +942,9 @@ export class ReservationsService {
       );
     }
 
+    // O estabelecimento remarca mantendo o valor combinado.
     const { startsAt, endsAt, oldStartsAt, oldEndsAt } =
-      await this.validateAndApplyReschedule(reservation, dto);
+      await this.validateAndApplyReschedule(reservation, court, dto, false);
 
     const phone = reservation.player?.phone ?? reservation.guestPhone;
     if (phone) {
@@ -1000,23 +1011,27 @@ export class ReservationsService {
       );
     }
 
-    const overlapping = await this.prisma.reservation.findFirst({
-      where: {
-        courtId,
-        status: { not: 'CANCELLED' },
-        startsAt: { lt: endsAt },
-        endsAt: { gt: startsAt },
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockCourt(tx, courtId);
 
-    if (overlapping) {
-      throw new ConflictException(
-        'Existe uma reserva confirmada nesse período — cancele-a antes de bloquear o horário',
-      );
-    }
+      const overlapping = await tx.reservation.findFirst({
+        where: {
+          courtId,
+          status: { not: 'CANCELLED' },
+          startsAt: { lt: endsAt },
+          endsAt: { gt: startsAt },
+        },
+      });
 
-    return this.prisma.maintenanceBlock.create({
-      data: { courtId, startsAt, endsAt, reason: dto.reason },
+      if (overlapping) {
+        throw new ConflictException(
+          'Existe uma reserva confirmada nesse período — cancele-a antes de bloquear o horário',
+        );
+      }
+
+      return tx.maintenanceBlock.create({
+        data: { courtId, startsAt, endsAt, reason: dto.reason },
+      });
     });
   }
 
@@ -1085,7 +1100,9 @@ export class ReservationsService {
 
   private async validateAndApplyReschedule(
     reservation: { id: string; courtId: string; startsAt: Date; endsAt: Date },
+    court: { minBookingMinutes: number; maxBookingMinutes?: number | null },
     dto: RescheduleReservationDto,
+    reprice: boolean,
   ) {
     const startsAt = new Date(dto.startsAt);
     const endsAt = new Date(dto.endsAt);
@@ -1102,16 +1119,43 @@ export class ReservationsService {
       );
     }
 
-    await this.assertNoConflict(
+    // Os limites valem quando a duração muda: reserva antiga continua remarcável do mesmo tamanho.
+    const sameDuration =
+      endsAt.getTime() - startsAt.getTime() ===
+      reservation.endsAt.getTime() - reservation.startsAt.getTime();
+    if (!sameDuration) {
+      this.assertMinDuration(court.minBookingMinutes, startsAt, endsAt);
+      this.assertMaxDuration(court.maxBookingMinutes, startsAt, endsAt);
+    }
+
+    // Também recusa horário fora do funcionamento (sem faixa de preço).
+    const basePrice = await this.calculatePrice(
       reservation.courtId,
       startsAt,
       endsAt,
-      reservation.id,
     );
 
-    await this.prisma.reservation.update({
-      where: { id: reservation.id },
-      data: { startsAt, endsAt },
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockCourt(tx, reservation.courtId);
+      await this.assertNoConflict(
+        tx,
+        reservation.courtId,
+        startsAt,
+        endsAt,
+        reservation.id,
+      );
+      await tx.reservation.update({
+        where: { id: reservation.id },
+        data: {
+          startsAt,
+          endsAt,
+          // O lembrete precisa ser enviado de novo para o novo horário.
+          reminderSentAt: null,
+          ...(reprice
+            ? await this.repriceReservation(tx, reservation.id, basePrice)
+            : {}),
+        },
+      });
     });
 
     return {
@@ -1120,6 +1164,50 @@ export class ReservationsService {
       oldStartsAt: reservation.startsAt,
       oldEndsAt: reservation.endsAt,
     };
+  }
+
+  /** Novo valor: preço do horário, menos o cupom já usado na reserva, mais os equipamentos. */
+  private async repriceReservation(
+    tx: Prisma.TransactionClient,
+    reservationId: string,
+    basePrice: number,
+  ) {
+    const current = await tx.reservation.findUniqueOrThrow({
+      where: { id: reservationId },
+      select: {
+        coupon: true,
+        equipmentItems: { select: { unitPrice: true, quantity: true } },
+      },
+    });
+    const discounted = current.coupon
+      ? this.applyDiscount(current.coupon, basePrice)
+      : null;
+    const equipment = current.equipmentItems.reduce(
+      (sum, item) => sum + Number(item.unitPrice) * item.quantity,
+      0,
+    );
+    return {
+      priceSnapshot: this.round2(
+        (discounted?.finalPrice ?? basePrice) + equipment,
+      ),
+      discountAmount: discounted?.discountAmount ?? null,
+    };
+  }
+
+  /** Serializa as gravações de uma quadra até o fim da transação. */
+  private async lockCourt(tx: Prisma.TransactionClient, courtId: string) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${courtId}))`;
+  }
+
+  /** Conta o uso do cupom só se ainda houver saldo (atômico, mesmo entre quadras diferentes). */
+  private async redeemCoupon(tx: Prisma.TransactionClient, couponId: string) {
+    const updated = await tx.$executeRaw`
+      UPDATE "Coupon" SET "usageCount" = "usageCount" + 1
+      WHERE "id" = ${couponId}
+        AND ("usageLimit" IS NULL OR "usageCount" < "usageLimit")`;
+    if (updated !== 1) {
+      throw new BadRequestException('Esse cupom já atingiu o limite de uso');
+    }
   }
 
   private assertMinDuration(
@@ -1150,12 +1238,13 @@ export class ReservationsService {
   }
 
   private async assertNoConflict(
+    db: Prisma.TransactionClient,
     courtId: string,
     startsAt: Date,
     endsAt: Date,
     excludeReservationId?: string,
   ) {
-    const overlappingReservation = await this.prisma.reservation.findFirst({
+    const overlappingReservation = await db.reservation.findFirst({
       where: {
         courtId,
         status: { not: 'CANCELLED' },
@@ -1169,7 +1258,7 @@ export class ReservationsService {
       throw new ConflictException('Já existe uma reserva nesse horário');
     }
 
-    const overlappingBlock = await this.prisma.maintenanceBlock.findFirst({
+    const overlappingBlock = await db.maintenanceBlock.findFirst({
       where: {
         courtId,
         startsAt: { lt: endsAt },
@@ -1189,7 +1278,7 @@ export class ReservationsService {
     const endMinute = this.toMinutesSinceMidnight(endsAt);
 
     const overlappingRecurringBlock =
-      await this.prisma.recurringMaintenanceBlock.findFirst({
+      await db.recurringMaintenanceBlock.findFirst({
         where: {
           courtId,
           dayOfWeek,

@@ -14,6 +14,7 @@ import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { RESERVED_SLUGS } from '../common/reserved-slugs';
 import { BCRYPT_ROUNDS } from '../common/bcrypt';
+import { isResetTokenExposed } from '../config/env';
 import {
   buildStoredTheme,
   resolveTheme,
@@ -194,9 +195,10 @@ export class AuthService {
     });
 
     // Sem provedor de e-mail transacional configurado ainda (ver card "Recuperação de
-    // Senha" do Trello). Em dev, o token volta na própria resposta pra não travar o
-    // fluxo; trocar por um envio real (Resend, SendGrid etc.) antes de ir pra produção.
-    return { message: GENERIC_RESET_MESSAGE, devResetToken: rawToken };
+    // Senha" do Trello). O token só volta na resposta em desenvolvimento, com a variável ligada.
+    return isResetTokenExposed()
+      ? { message: GENERIC_RESET_MESSAGE, devResetToken: rawToken }
+      : { message: GENERIC_RESET_MESSAGE };
   }
 
   async resetPassword(token: string, newPassword: string) {
@@ -215,7 +217,8 @@ export class AuthService {
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: resetToken.userId },
-        data: { password: passwordHash },
+        // passwordChangedAt derruba as sessões abertas com a senha antiga (JwtAuthGuard).
+        data: { password: passwordHash, passwordChangedAt: new Date() },
       }),
       this.prisma.passwordResetToken.update({
         where: { id: resetToken.id },

@@ -47,13 +47,13 @@ export default function ForgotPasswordPage() {
       <div className="auth__brand">Jogaê - Gestão</div>
 
       <h1>Esqueci minha senha</h1>
-      <p className="auth__subtitle">Digite seu e-mail e enviaremos um link pra redefinir sua senha.</p>
+      <p className="auth__subtitle">Digite o e-mail da sua conta para pedir uma nova senha.</p>
 
       {formError && <div className="auth__error">{formError}</div>}
 
       {sent ? (
         <div className="auth__field">
-          <p>Se esse e-mail existir na nossa base, você vai receber um link de redefinição.</p>
+          <p>Pedido registrado. O envio por e-mail ainda não está disponível: fale com o suporte do Jogaê para redefinir a senha.</p>
           {devLink && (
             <p style={{ fontSize: 13, opacity: 0.75, wordBreak: 'break-all' }}>
               (ambiente de teste, sem provedor de e-mail configurado ainda —{' '}

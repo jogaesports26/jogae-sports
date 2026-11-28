@@ -24,7 +24,7 @@ const THEME_CACHE_MAX = 500
 // Manter em sync com App.tsx e backend/src/common/reserved-slugs.ts.
 const RESERVED = new Set([
   'login', 'cadastro', 'esqueci-senha', 'redefinir-senha', 'painel',
-  'minhas-reservas', 'termos', 'privacidade', 'api', 'assets', 'admin', 'health', 'healthz',
+  'minhas-reservas', 'termos', 'privacidade', 'api', 'assets', 'admin', 'plataforma', 'health', 'healthz',
 ])
 const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/
 const COURT_ID = /^[A-Za-z0-9-]{1,64}$/

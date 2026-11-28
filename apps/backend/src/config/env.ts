@@ -52,3 +52,16 @@ export function isOtpDevCodeExposed(
 ): boolean {
   return value?.trim().toLowerCase() === 'true';
 }
+
+/**
+ * Devolve o token de redefinição de senha na própria resposta. Só para desenvolvimento: quem souber
+ * o e-mail de uma conta troca a senha dela. Em produção fica sempre desligada.
+ */
+export function isResetTokenExposed(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return (
+    env.NODE_ENV !== 'production' &&
+    env.PASSWORD_RESET_EXPOSE_DEV_TOKEN?.trim().toLowerCase() === 'true'
+  );
+}

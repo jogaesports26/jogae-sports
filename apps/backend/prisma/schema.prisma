@@ -9,13 +9,15 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  password  String
-  role      Role     @default(PLAYER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  password          String
+  role              Role      @default(PLAYER)
+  /// Tokens emitidos antes deste instante deixam de valer.
+  passwordChangedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   establishmentName    String?
   establishmentPhone   String?
@@ -33,6 +35,11 @@ model User {
   coupons             Coupon[]
   equipment           Equipment[]
   staffMembers        StaffMember[]
+
+  /// Modelo multi-cliente (docs/multi-cliente), mantido por gatilhos a partir deste registro.
+  legacyOrganization  Organization?  @relation("OrganizationLegacyOwner")
+  legacyEstablishment Establishment? @relation("EstablishmentLegacyOwner")
+  memberships         Membership[]
 }
 
 enum Role {
@@ -66,7 +73,14 @@ model Court {
   /// Equipamentos que se limitam a esta quadra (equipamento sem nenhuma quadra vale para todas).
   equipment                  Equipment[]                 @relation("EquipmentCourts")
 
+  /// Preenchidos pelo banco a partir de ownerId durante a transição.
+  organizationId  String?
+  establishmentId String?
+  establishment   Establishment? @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
   @@index([ownerId])
+  @@index([establishmentId])
+  @@index([organizationId])
 }
 
 model PriceRule {
@@ -227,7 +241,14 @@ model Instructor {
 
   reservations Reservation[]
 
+  /// Preenchidos pelo banco a partir de ownerId durante a transição.
+  organizationId  String?
+  establishmentId String?
+  establishment   Establishment? @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
   @@index([ownerId])
+  @@index([establishmentId])
+  @@index([organizationId])
 }
 
 enum CouponDiscountType {
@@ -251,8 +272,13 @@ model Coupon {
 
   reservations Reservation[]
 
+  /// Preenchido pelo banco a partir de ownerId durante a transição.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
   @@unique([ownerId, code])
   @@index([ownerId])
+  @@index([organizationId])
 }
 
 model Equipment {
@@ -268,7 +294,14 @@ model Equipment {
   /// Vazio = disponível em todas as quadras do dono; preenchido = só nessas quadras.
   courts           Court[]                @relation("EquipmentCourts")
 
+  /// Preenchidos pelo banco a partir de ownerId durante a transição.
+  organizationId  String?
+  establishmentId String?
+  establishment   Establishment? @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
   @@index([ownerId])
+  @@index([establishmentId])
+  @@index([organizationId])
 }
 
 model ReservationEquipment {
@@ -292,16 +325,84 @@ enum StaffPermission {
 }
 
 model StaffMember {
-  id         String          @id @default(uuid())
-  ownerId    String
-  owner      User            @relation(fields: [ownerId], references: [id])
-  name       String
-  email      String          @unique
-  password   String
-  permission StaffPermission @default(MANAGE_RESERVATIONS)
-  active     Boolean         @default(true)
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  id                String          @id @default(uuid())
+  ownerId           String
+  owner             User            @relation(fields: [ownerId], references: [id])
+  name              String
+  email             String          @unique
+  password          String
+  permission        StaffPermission @default(MANAGE_RESERVATIONS)
+  active            Boolean         @default(true)
+  /// Tokens emitidos antes deste instante deixam de valer.
+  passwordChangedAt DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   @@index([ownerId])
+}
+
+/// Quem contrata o Jogaê. Ver docs/multi-cliente/02-arquitetura-alvo.md.
+model Organization {
+  id            String   @id @default(uuid())
+  name          String
+  /// Conta de dono que originou a organização; sai na etapa 6.
+  legacyOwnerId String?  @unique
+  legacyOwner   User?    @relation("OrganizationLegacyOwner", fields: [legacyOwnerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  establishments Establishment[]
+  memberships    Membership[]
+  coupons        Coupon[]
+}
+
+/// Unidade com endereço e lojinha. Até a etapa 3, a fonte da verdade continua sendo o User.
+model Establishment {
+  id                 String       @id @default(uuid())
+  organizationId     String
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  legacyOwnerId      String?      @unique
+  legacyOwner        User?        @relation("EstablishmentLegacyOwner", fields: [legacyOwnerId], references: [id], onDelete: Cascade)
+  slug               String?      @unique
+  name               String?
+  phone              String?
+  address            String?
+  timezone           String       @default("America/Sao_Paulo")
+  aboutDescription   String?
+  coverPhotoUrl      String?
+  amenities          String[]     @default([])
+  theme              Json?
+  monthlyRevenueGoal Decimal?     @db.Decimal(10, 2)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @default(now()) @updatedAt
+
+  courts      Court[]
+  instructors Instructor[]
+  equipment   Equipment[]
+
+  /// Alvo das chaves compostas: impede ligar um registro a um estabelecimento de outro cliente.
+  @@unique([id, organizationId])
+  @@index([organizationId])
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  ATTENDANT
+  VIEWER
+}
+
+model Membership {
+  id             String         @id @default(uuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           MembershipRole
+  active         Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
 }
