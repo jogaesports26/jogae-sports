@@ -65,6 +65,7 @@ Fluxo de jogador em desenvolvimento: sem provedor de SMS/WhatsApp, deixe `OTP_EX
 | `CHAT_DAILY_LIMIT_PER_IP` / `CHAT_DAILY_LIMIT_GLOBAL` | não (30 / 500) | teto diário de mensagens do chat com IA por IP e no total (a API da Anthropic é paga por uso) |
 | `PORT` | não (default 3000) | porta da API |
 | `SEED_OWNER_PASSWORD` / `SEED_STAFF_PASSWORD` | não | senhas das contas do seed; sem elas o seed gera senhas aleatórias |
+| `PASSWORD_RESET_EXPOSE_DEV_TOKEN` | não (default desligada) | só desenvolvimento: `true` devolve o link de redefinição de senha na resposta. Ignorada com `NODE_ENV=production` |
 | `ANTHROPIC_API_KEY` | não | habilita o chatbot com IA generativa do Portal do Cliente; sem ela, o chat responde com uma mensagem padrão |
 
 **Variáveis de ambiente do frontend** (`apps/frontend/.env.local` em desenvolvimento). Na imagem de produção só `VITE_API_URL` é repassada hoje (`--build-arg`); para as demais (`VITE_CONTACT_EMAIL`, `VITE_WHATSAPP`, `VITE_CNPJ`, `VITE_SHOW_STATS`) é preciso acrescentar o `ARG`/`ENV` correspondente em `apps/frontend/Dockerfile`:
@@ -98,7 +99,8 @@ _Histórico:_ nas primeiras sprints da disciplina o projeto rodou em serviços g
 - OTP: código gerado com `crypto.randomInt`, expira em 5 min, no máximo 3 pedidos e 5 tentativas erradas por telefone a cada 10 min. Esses contadores por telefone ficam **em memória** (instância única); com mais de uma réplica, mover para Redis ou tabela.
 - Corpo JSON de até 10 MB (`main.ts`) existe porque as fotos de quadra chegam em base64. **Dívida técnica:** vetor de abuso e consumo de memória; a solução é enviar as fotos para um object storage com URL assinada.
 - **Não crie registro DNS `AAAA` (IPv6) para o domínio na VPS.** Clientes IPv6 chegam ao Caddy como `172.18.0.1` (proxy do Docker), então todos dividiriam o mesmo limite de requisições por IP e o ban/limite atingiria todo mundo junto. Use só registro `A` (IPv4).
-- Notificações ainda só gravam log (sem provedor de SMS/WhatsApp/e-mail).
+- Notificações ainda só gravam log (sem provedor de SMS/WhatsApp/e-mail); por isso não há envio do link de recuperação de senha.
+- Vários clientes: diagnóstico, arquitetura-alvo e plano de migração em [docs/multi-cliente/](docs/multi-cliente/README.md). Testes de isolamento entre clientes: `npm run test:isolation` em `apps/backend`.
 
 ## Imagens Docker
 
