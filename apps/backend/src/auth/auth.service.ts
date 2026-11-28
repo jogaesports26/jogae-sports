@@ -203,28 +203,34 @@ export class AuthService {
 
   async resetPassword(token: string, newPassword: string) {
     const tokenHash = createHash('sha256').update(token).digest('hex');
+    const invalidLink = () =>
+      new BadRequestException('Link inválido ou expirado');
 
     const resetToken = await this.prisma.passwordResetToken.findFirst({
       where: { tokenHash, usedAt: null, expiresAt: { gt: new Date() } },
     });
 
     if (!resetToken) {
-      throw new BadRequestException('Link inválido ou expirado');
+      throw invalidLink();
     }
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
 
-    await this.prisma.$transaction([
-      this.prisma.user.update({
+    await this.prisma.$transaction(async (tx) => {
+      // Marca o token antes de trocar a senha: só uma de várias chamadas simultâneas passa.
+      const { count } = await tx.passwordResetToken.updateMany({
+        where: { id: resetToken.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (count !== 1) {
+        throw invalidLink();
+      }
+      await tx.user.update({
         where: { id: resetToken.userId },
         // passwordChangedAt derruba as sessões abertas com a senha antiga (JwtAuthGuard).
         data: { password: passwordHash, passwordChangedAt: new Date() },
-      }),
-      this.prisma.passwordResetToken.update({
-        where: { id: resetToken.id },
-        data: { usedAt: new Date() },
-      }),
-    ]);
+      });
+    });
 
     return { message: 'Senha redefinida com sucesso' };
   }

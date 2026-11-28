@@ -4,7 +4,11 @@ import { PlayerAuthService } from './player-auth.service';
 describe('PlayerAuthService (OTP)', () => {
   const original = process.env.OTP_EXPOSE_DEV_CODE;
   const prisma = {
-    otpCode: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+    otpCode: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      updateMany: jest.fn(),
+    },
     player: { upsert: jest.fn() },
   };
   const jwt = { sign: jest.fn().mockReturnValue('token') };
@@ -12,6 +16,7 @@ describe('PlayerAuthService (OTP)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.otpCode.updateMany.mockResolvedValue({ count: 1 });
     delete process.env.OTP_EXPOSE_DEV_CODE;
     service = new PlayerAuthService(prisma as never, jwt as never);
   });
@@ -21,11 +26,11 @@ describe('PlayerAuthService (OTP)', () => {
     else process.env.OTP_EXPOSE_DEV_CODE = original;
   });
 
-  it('não devolve o código por padrão e grava um código de 6 dígitos', async () => {
+  it('não devolve o código por padrão e grava só o hash dele', async () => {
     const result = await service.requestOtp('85999990000');
     expect(result).toEqual({ message: 'Código enviado' });
     const saved = prisma.otpCode.create.mock.calls[0][0].data.code as string;
-    expect(saved).toMatch(/^\d{6}$/);
+    expect(saved).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('devolve devCode só com OTP_EXPOSE_DEV_CODE=true', async () => {
@@ -55,7 +60,7 @@ describe('PlayerAuthService (OTP)', () => {
     await expect(
       service.verifyOtp('85999990000', '123456'),
     ).rejects.toMatchObject({ status: 429 });
-    expect(prisma.otpCode.update).not.toHaveBeenCalled();
+    expect(prisma.otpCode.updateMany).not.toHaveBeenCalled();
   });
 
   it('zera as falhas após um login válido', async () => {
@@ -74,5 +79,14 @@ describe('PlayerAuthService (OTP)', () => {
     ).resolves.toMatchObject({
       accessToken: 'token',
     });
+  });
+
+  it('recusa o código que outra chamada acabou de usar', async () => {
+    prisma.otpCode.findFirst.mockResolvedValue({ id: '1' });
+    prisma.otpCode.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      service.verifyOtp('85999990000', '123456'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.player.upsert).not.toHaveBeenCalled();
   });
 });

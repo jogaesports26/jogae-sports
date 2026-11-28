@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { createHmac, randomInt } from 'node:crypto';
 import {
   HttpException,
   HttpStatus,
@@ -17,6 +17,16 @@ const MAX_VERIFY_FAILURES = 5;
 
 const tooMany = (message: string) =>
   new HttpException(message, HttpStatus.TOO_MANY_REQUESTS);
+
+const invalidCode = () =>
+  new UnauthorizedException('Código inválido ou expirado');
+
+// O banco guarda só o HMAC: um código de 6 dígitos com hash simples seria descoberto por força bruta
+// por quem lesse a tabela; sem o segredo do servidor, não.
+const hashOtp = (phone: string, code: string) =>
+  createHmac('sha256', process.env.JWT_SECRET ?? '')
+    .update(`otp:${phone}:${code}`)
+    .digest('hex');
 
 @Injectable()
 export class PlayerAuthService {
@@ -45,7 +55,9 @@ export class PlayerAuthService {
     const code = randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + OTP_TTL_MS);
 
-    await this.prisma.otpCode.create({ data: { phone, code, expiresAt } });
+    await this.prisma.otpCode.create({
+      data: { phone, code: hashOtp(phone, code), expiresAt },
+    });
 
     // Sem provedor de SMS/WhatsApp configurado ainda (ver card "Notificações" do Trello).
     // O código só volta na resposta se OTP_EXPOSE_DEV_CODE=true (ambiente de demonstração,
@@ -56,24 +68,33 @@ export class PlayerAuthService {
   }
 
   async verifyOtp(phone: string, code: string) {
-    if (this.failures.isBlocked(phone)) {
+    // Conta a tentativa antes de consultar o banco, para chamadas simultâneas não passarem do limite.
+    if (!this.failures.hit(phone)) {
       throw tooMany('Muitas tentativas. Solicite um novo código mais tarde.');
     }
 
     const otp = await this.prisma.otpCode.findFirst({
-      where: { phone, code, consumedAt: null, expiresAt: { gt: new Date() } },
+      where: {
+        phone,
+        code: hashOtp(phone, code),
+        consumedAt: null,
+        expiresAt: { gt: new Date() },
+      },
       orderBy: { createdAt: 'desc' },
     });
 
     if (!otp) {
-      this.failures.hit(phone);
-      throw new UnauthorizedException('Código inválido ou expirado');
+      throw invalidCode();
     }
 
-    await this.prisma.otpCode.update({
-      where: { id: otp.id },
+    // Só uma de várias chamadas com o mesmo código consegue marcá-lo como usado.
+    const { count } = await this.prisma.otpCode.updateMany({
+      where: { id: otp.id, consumedAt: null },
       data: { consumedAt: new Date() },
     });
+    if (count !== 1) {
+      throw invalidCode();
+    }
 
     this.failures.reset(phone);
 

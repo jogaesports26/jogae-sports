@@ -96,7 +96,7 @@ _Histórico:_ nas primeiras sprints da disciplina o projeto rodou em serviços g
 ## Segurança e dívidas técnicas conhecidas
 
 - Limite de requisições (`@nestjs/throttler`): 120/min por IP no geral; mais apertado em login, cadastro, recuperação de senha, OTP e chat. `GET /health` (sem banco) fica fora do limite.
-- OTP: código gerado com `crypto.randomInt`, expira em 5 min, no máximo 3 pedidos e 5 tentativas erradas por telefone a cada 10 min. Esses contadores por telefone ficam **em memória** (instância única); com mais de uma réplica, mover para Redis ou tabela.
+- OTP: código gerado com `crypto.randomInt`, guardado só como HMAC (chave `JWT_SECRET`), aceito uma única vez, expira em 5 min, no máximo 3 pedidos e 5 tentativas erradas por telefone a cada 10 min. Esses contadores por telefone ficam **em memória** (instância única); com mais de uma réplica, mover para Redis ou tabela.
 - Corpo JSON de até 10 MB (`main.ts`) existe porque as fotos de quadra chegam em base64. **Dívida técnica:** vetor de abuso e consumo de memória; a solução é enviar as fotos para um object storage com URL assinada.
 - **Não crie registro DNS `AAAA` (IPv6) para o domínio na VPS.** Clientes IPv6 chegam ao Caddy como `172.18.0.1` (proxy do Docker), então todos dividiriam o mesmo limite de requisições por IP e o ban/limite atingiria todo mundo junto. Use só registro `A` (IPv4).
 - Notificações ainda só gravam log (sem provedor de SMS/WhatsApp/e-mail); por isso não há envio do link de recuperação de senha.

@@ -1,8 +1,8 @@
 # Jogaê para vários clientes
 
 1. [Diagnóstico](01-diagnostico.md): como o sistema funciona hoje e o que falta.
-2. [Arquitetura-alvo e permissões](02-arquitetura-alvo.md): modelo, isolamento e **decisões pendentes** (2.9).
-3. [Plano de migração](03-migracao.md): etapas, critérios, riscos e rollback.
+2. [Arquitetura-alvo e permissões](02-arquitetura-alvo.md): modelo, isolamento e **decisões** (2.9).
+3. [Plano de reestruturação](03-migracao.md): etapas A a E, critérios, riscos e rollback.
 
 ## Situação (28/11/2026)
 
@@ -10,8 +10,9 @@
 |---|---|
 | 0. Segurança | publicada em 28/11/2026. Corrige S1, S3, S4, S5, S6 e S7; S2 depende de configuração; S8 depende da decisão D4 |
 | 1. Rede de testes | pronta: `npm run test:isolation` em `apps/backend` (precisa de Docker) |
-| 2. Expandir o banco | publicada em 28/11/2026, depois de ensaio em cópia do backup; conferências da seção 3.4 do plano todas em zero |
-| 3 a 7 | não iniciadas; dependem das decisões D1 a D8 |
+| 2. Expandir o banco | publicada em 28/11/2026, depois de ensaio em cópia do backup; conferências de integridade todas em zero |
+| Correções pós-revisão | código de login e link de senha de uso único, código guardado só como HMAC (prontas, **não publicadas**) |
+| A a E (substituem as antigas 3 a 7) | não iniciadas; plano revisto porque os dados atuais são só de teste |
 
 O diagnóstico descreve o commit `0275909`, anterior a estas mudanças.
 
@@ -22,12 +23,8 @@ O diagnóstico descreve o commit `0275909`, anterior a estas mudanças.
 - Duas reservas simultâneas do mesmo horário: a segunda recebe "Já existe uma reserva nesse horário".
 - Funcionário desativado ou rebaixado perde o acesso na hora.
 - O slug `plataforma` passa a ser reservado (ninguém o usava).
-- Duas migrações aditivas. Voltar a imagem continua funcionando sobre o banco migrado (testado).
+- Duas migrações aditivas. Ensaio em cópia do backup de 28/11/2026: contagens iguais, nenhuma linha sem organização e a imagem anterior funcionando sobre o banco migrado.
 - S2 é de configuração e depende de um provedor de SMS ou WhatsApp.
-
-## Conferências após cada publicação
-
-As consultas da seção 3.4 do [plano](03-migracao.md); todas devem dar zero.
 
 ## Testes
 

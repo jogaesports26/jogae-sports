@@ -27,10 +27,10 @@ Organização e estabelecimento ficam separados desde já, mesmo que quase todo 
 1. **Contexto no servidor.** Um guard resolve `{ organizationId, establishmentIds, role }` consultando o banco a cada requisição. O que vem do navegador (cabeçalho `X-Establishment-Id`) só **escolhe** entre o que o usuário já pode; nunca concede. O token carrega só a identidade.
 2. **Repositórios escopados.** Os serviços recebem o contexto (não um `ownerId` solto) e toda consulta parte dele. Recurso de outro cliente responde **404**, não 403, para não confirmar que existe.
 3. **Chaves estrangeiras compostas.** `Reservation(courtId, organizationId) → Court(id, organizationId)`, o mesmo para cupom, equipamento, instrutor e cliente. O banco recusa misturar clientes mesmo com bug na API.
-4. **Row Level Security.** A API passa a conectar com um papel **sem superusuário e sem BYPASSRLS**; cada transação define `app.organization_id`. Rotas públicas resolvem o slug primeiro; "minhas reservas" do jogador filtra por `app.player_id`; plataforma e agendador usam um papel próprio. Migrações seguem com o papel dono das tabelas.
+4. **Row Level Security.** A API passa a conectar com um papel **sem superusuário, sem BYPASSRLS e que não seja dono das tabelas** (o dono ignora as políticas, salvo com `FORCE ROW LEVEL SECURITY`); cada transação define `app.organization_id`. Rotas públicas resolvem o slug primeiro; "minhas reservas" do jogador filtra por `app.player_id`; plataforma e agendador usam um papel próprio. Migrações seguem com o papel dono das tabelas.
 5. **Testes de isolamento** (`apps/backend/test/isolation.e2e-spec.ts`): dois clientes e todas as rotas cruzadas. Rota nova sem caso nesse arquivo não é aceita em revisão.
 
-Trade-off da RLS: no Prisma exige transação por requisição e é fácil errar em rotas sem contexto. Por isso é a **última** etapa, quando o escopo da aplicação já estiver testado.
+Trade-off da RLS: no Prisma exige transação por requisição, com o contexto local à transação (`set_config(..., true)`) e negação quando faltar. Por isso vem depois, quando o escopo da aplicação já estiver testado; a meta é tê-la antes do segundo cliente.
 
 ## 2.3 Modelo de dados
 
@@ -107,15 +107,15 @@ Decisões e motivos:
 
 Gravar na mesma transação da ação: login e falhas, convites e mudanças de papel, preço, cupom, cancelamento e remarcação (com antes e depois), exportação de clientes, mudança de plano ou status, acesso de suporte. Sem senha, token ou telefone completo no `metadata`. Registro só de inserção; retenção sugerida de 12 meses.
 
-## 2.9 Decisões que precisam da sua aprovação
+## 2.9 Decisões
 
-| # | Pergunta | Recomendação |
-|---|---|---|
-| D1 | Adotar Organização → Estabelecimento (substitui "um dono, uma arena" do ADR 0002)? | Sim |
-| D2 | Os cinco papéis de 2.4 bastam? Começar com Proprietário, Administrador, Atendente e Leitura e deixar Gerente para depois? | Começar com os quatro |
-| D3 | Atendente vê a ficha e o telefone dos clientes? (hoje funcionário não abre a tela Clientes) | Manter como hoje |
-| D4 | Cadastro de arena continua aberto ou passa a nascer em teste, com aprovação? | Teste de 14 dias, publicado só após você aprovar |
-| D5 | Ao remarcar pelo jogador, recalcular o preço? | Sim (já implementado na etapa 0) |
-| D6 | Cupom vale na organização toda ou por estabelecimento? | Organização, com restrição opcional |
-| D7 | Provedor de e-mail e de WhatsApp/SMS (custo novo) | Decidir antes da etapa 4; sem ele não há convite nem recuperação de senha |
-| D8 | Domínio próprio antes da primeira venda | Sim (já era regra do projeto) |
+| # | Pergunta | Recomendação | Situação |
+|---|---|---|---|
+| D1 | Adotar Organização → Estabelecimento (substitui "um dono, uma arena" do ADR 0002)? | Sim | aguarda aprovação (as tabelas já existem) |
+| D2 | Os cinco papéis de 2.4 bastam? | Começar com Proprietário, Administrador, Atendente e Leitura (há funcionário "só leitura" em uso); Gerente depois | aguarda |
+| D3 | Atendente vê a ficha e o telefone dos clientes? (hoje funcionário não abre a tela Clientes) | Manter como hoje: nome e contato só na reserva; sem ficha, nascimento ou exportação | aguarda |
+| D4 | Como entra um cliente novo? | Ativação manual por você; teste automático de 14 dias só quando houver processo de venda | aguarda |
+| D5 | Ao remarcar pelo jogador, recalcular o preço? | Sim | implementado; falta a tela mostrar o novo valor antes de confirmar |
+| D6 | Cupom vale na organização toda ou por estabelecimento? | Organização, com restrição opcional | aguarda |
+| D7 | Provedor de e-mail e de WhatsApp/SMS (custo novo) | E-mail antes dos convites; SMS ou WhatsApp antes de jogadores reais | aguarda |
+| D8 | Domínio antes da primeira venda | Um domínio do Jogaê (arenas continuam em `/slug`); domínio por arena não está no plano | aguarda |
