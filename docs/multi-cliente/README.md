@@ -8,24 +8,24 @@
 
 | Etapa | Estado |
 |---|---|
-| 0. Segurança | código pronto, **não publicado**. Corrige S1, S3, S4, S5, S6 e S7; S2 depende de configuração; S8 depende da decisão D4 |
+| 0. Segurança | publicada em 28/11/2026. Corrige S1, S3, S4, S5, S6 e S7; S2 depende de configuração; S8 depende da decisão D4 |
 | 1. Rede de testes | pronta: `npm run test:isolation` em `apps/backend` (precisa de Docker) |
-| 2. Expandir o banco | pronta e ensaiada em cópia do backup de 28/11/2026, **não publicada** |
+| 2. Expandir o banco | publicada em 28/11/2026, depois de ensaio em cópia do backup; conferências da seção 3.4 do plano todas em zero |
 | 3 a 7 | não iniciadas; dependem das decisões D1 a D8 |
 
 O diagnóstico descreve o commit `0275909`, anterior a estas mudanças.
 
-## O que muda ao publicar as etapas 0 a 2
+## O que mudou com as etapas 0 a 2
 
 - "Esqueci minha senha" deixa de mostrar o link. Sem provedor de e-mail, **não há recuperação automática**.
 - Remarcar passa a exigir horário dentro do funcionamento; se a duração mudar, respeita mínimo e máximo. Pelo jogador, o preço é recalculado; pelo estabelecimento, o valor é mantido.
 - Duas reservas simultâneas do mesmo horário: a segunda recebe "Já existe uma reserva nesse horário".
 - Funcionário desativado ou rebaixado perde o acesso na hora.
-- O slug `plataforma` passa a ser reservado (ninguém o usa hoje nos dados do backup ensaiado).
+- O slug `plataforma` passa a ser reservado (ninguém o usava).
 - Duas migrações aditivas. Voltar a imagem continua funcionando sobre o banco migrado (testado).
 - S2 é de configuração e depende de um provedor de SMS ou WhatsApp.
 
-## Conferências depois de publicar
+## Conferências após cada publicação
 
 As consultas da seção 3.4 do [plano](03-migracao.md); todas devem dar zero.
 
