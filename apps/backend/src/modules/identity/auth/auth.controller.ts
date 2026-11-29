@@ -24,11 +24,13 @@ import { CurrentUser } from './decorators/current-user.decorator';
 import { CurrentTenant } from '../../tenancy/current-tenant.decorator';
 import type { Tenant } from '../../tenancy/tenant';
 import { Audit } from '../../audit/audit.decorator';
+import { CrossTenant } from '../../../shared/database/cross-tenant.decorator';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @CrossTenant()
   @Post('register')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   register(@Body() dto: RegisterDto) {

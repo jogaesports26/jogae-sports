@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../../shared/database/prisma.service';
+import { acrossTenants } from '../../shared/database/tenant-scope';
 import { NotificationsService } from './notifications.service';
 
 const REMINDER_WINDOW_MS = 2 * 60 * 60 * 1000;
@@ -15,7 +16,12 @@ export class ReservationReminderScheduler {
   ) {}
 
   @Cron(CronExpression.EVERY_10_MINUTES)
-  async sendUpcomingReminders() {
+  sendUpcomingReminders() {
+    // A rotina atende todos os clientes.
+    return acrossTenants(() => this.remindUpcoming());
+  }
+
+  private async remindUpcoming() {
     const now = new Date();
     const windowEnd = new Date(now.getTime() + REMINDER_WINDOW_MS);
 

@@ -2,7 +2,9 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { PublicCourtService } from '../../courts/public-court.service';
 import { AgendaService } from '../usecases/agenda.service';
 import { AgendaQueryDto } from './dto/agenda-query.dto';
+import { CrossTenant } from '../../../shared/database/cross-tenant.decorator';
 
+@CrossTenant()
 @Controller('public/courts')
 export class PublicCourtsController {
   constructor(

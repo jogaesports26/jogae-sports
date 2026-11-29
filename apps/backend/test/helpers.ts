@@ -6,7 +6,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
-import { PrismaService } from '../src/shared/database/prisma.service';
+import { PrismaClient } from '@prisma/client';
 
 export async function createTestApp() {
   // Estes testes apagam e criam dados: só rodam num banco com "test" no nome.
@@ -28,7 +28,14 @@ export async function createTestApp() {
   });
   configureApp(app);
   await app.init();
-  return { app, prisma: app.get(PrismaService) };
+  // O teste prepara e confere os dados como dono; a API segue com o usuário restrito.
+  const prisma = new PrismaClient({ datasourceUrl: process.env.DIRECT_URL });
+  const close = app.close.bind(app) as () => Promise<void>;
+  app.close = async () => {
+    await prisma.$disconnect();
+    await close();
+  };
+  return { app, prisma };
 }
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';

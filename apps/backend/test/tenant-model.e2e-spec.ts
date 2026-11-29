@@ -1,6 +1,6 @@
 // As respostas do supertest chegam sem tipo.
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { PrismaService } from '../src/shared/database/prisma.service';
+import type { PrismaClient } from '@prisma/client';
 import {
   Api,
   Tenant,
@@ -13,7 +13,7 @@ import {
 /** O que a API grava no modelo multi-cliente e o que o banco recusa sozinho. */
 describe('organização, estabelecimento e equipe', () => {
   let app: NestExpressApplication;
-  let prisma: PrismaService;
+  let prisma: PrismaClient;
   let api: Api;
   let a: Tenant;
   let b: Tenant;

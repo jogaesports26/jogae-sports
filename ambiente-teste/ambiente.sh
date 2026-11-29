@@ -4,11 +4,16 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 gerar_senhas() {
+  # Ambiente criado antes do isolamento no banco: falta só a senha do usuário restrito.
+  if [ -f .env ] && ! grep -q '^ENSAIO_APP_PASSWORD=' .env; then
+    echo "ENSAIO_APP_PASSWORD=$(openssl rand -hex 16)" >> .env
+  fi
   [ -f .env ] && return 0
   ( umask 077
     {
       echo "# Só para o ambiente de teste. Não vai para o git."
       echo "ENSAIO_DB_PASSWORD=$(openssl rand -hex 16)"
+      echo "ENSAIO_APP_PASSWORD=$(openssl rand -hex 16)"
       echo "ENSAIO_JWT_SECRET=$(openssl rand -hex 32)"
       echo "ENSAIO_SENHA_DONO=Dono-$(openssl rand -hex 6)"
       echo "ENSAIO_SENHA_EQUIPE=Equipe-$(openssl rand -hex 6)"

@@ -17,8 +17,9 @@ for _ in $(seq 60); do
   sleep 1
 done
 
-export DATABASE_URL="postgresql://jogae:teste@127.0.0.1:$PORT/jogae_test?schema=public"
-export DIRECT_URL="$DATABASE_URL"
+# Como em produção: o dono aplica as migrações; a API conecta com o usuário restrito.
+export DIRECT_URL="postgresql://jogae:teste@127.0.0.1:$PORT/jogae_test?schema=public"
+export DATABASE_URL="postgresql://jogae_app:senha-somente-de-teste@127.0.0.1:$PORT/jogae_test?schema=public"
 export JWT_SECRET="segredo-somente-de-teste-com-mais-de-32-caracteres"
 export TZ=America/Sao_Paulo
 export OTP_EXPOSE_DEV_CODE=true
@@ -26,5 +27,6 @@ export WEATHER_ENABLED=false OPENAI_API_KEY= ANTHROPIC_API_KEY=
 
 npx prisma migrate deploy >/dev/null
 # Falha se o schema.prisma e as migrações divergirem.
-npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+npx ts-node --transpile-only src/cli/database-role.ts >/dev/null
 npx jest --config ./test/jest-e2e.json --runInBand "$@"

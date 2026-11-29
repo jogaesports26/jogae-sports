@@ -7,7 +7,8 @@ x-comum: &comum
   logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
 
 x-banco: &banco
-  DATABASE_URL: postgresql://jogae:${ENSAIO_DB_PASSWORD}@db:5432/jogae_ensaio?schema=public
+  # Como em produção: a API conecta com o usuário restrito; o dono só para migrações e seed.
+  DATABASE_URL: postgresql://jogae_app:${ENSAIO_APP_PASSWORD}@db:5432/jogae_ensaio?schema=public
   DIRECT_URL: postgresql://jogae:${ENSAIO_DB_PASSWORD}@db:5432/jogae_ensaio?schema=public
 
 services:

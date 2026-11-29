@@ -9,7 +9,10 @@ import { randomBytes } from 'node:crypto';
 import { StaffPermission, roleFromPermission } from '../src/modules/tenancy/staff/staff-permission';
 import { ensureCustomer } from '../src/modules/customers/customer-record';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  // O seed cria clientes inteiros: usa a conexão de dono, sem as restrições da API.
+  datasourceUrl: process.env.DIRECT_URL || process.env.DATABASE_URL,
+});
 
 // Sem senha conhecida no repositório: cada execução gera senhas aleatórias (mostradas UMA vez no fim),
 // a menos que você as defina em SEED_OWNER_PASSWORD / SEED_STAFF_PASSWORD. Nunca rode contra produção.

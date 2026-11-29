@@ -2,7 +2,7 @@
 // As respostas do supertest chegam sem tipo.
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { runOrganizationCommand } from '../src/cli/organization';
-import { PrismaService } from '../src/shared/database/prisma.service';
+import type { PrismaClient } from '@prisma/client';
 import {
   Api,
   Tenant,
@@ -16,7 +16,7 @@ import {
 
 describe('registro de ações e cliente suspenso', () => {
   let app: NestExpressApplication;
-  let prisma: PrismaService;
+  let prisma: PrismaClient;
   let api: Api;
   let a: Tenant;
   let b: Tenant;
@@ -83,7 +83,10 @@ describe('registro de ações e cliente suspenso', () => {
       // O outro cliente só tem os registros do próprio cadastro (uma vez por quadra).
       const others = await entries(b.slug, 'court.prices');
       expect(others).toHaveLength(2);
-      expect(JSON.stringify(others)).not.toContain('120');
+      // Só o conteúdo registrado: "120" aparece por acaso em ids e datas.
+      expect(JSON.stringify(others.map((e) => e.metadata))).not.toContain(
+        '120',
+      );
     });
 
     it('anotação do cliente não vai para o registro, só o nome do campo', async () => {

@@ -14,11 +14,13 @@ import { CurrentTenant } from '../../tenancy/current-tenant.decorator';
 import type { Tenant } from '../../tenancy/tenant';
 import { Can } from '../../tenancy/can.decorator';
 import { PermissionsGuard } from '../../tenancy/permissions.guard';
+import { CrossTenant } from '../../../shared/database/cross-tenant.decorator';
 
 @Controller()
 export class WaitlistController {
   constructor(private readonly waitlistService: WaitlistService) {}
 
+  @CrossTenant()
   @Post('public/courts/:courtId/waitlist')
   join(@Param('courtId') courtId: string, @Body() dto: JoinWaitlistDto) {
     return this.waitlistService.join(courtId, dto);

@@ -57,7 +57,7 @@ Fluxo de jogador em desenvolvimento: sem provedor de SMS/WhatsApp, deixe `OTP_EX
 |---|---|---|
 | `POSTGRES_PASSWORD` | só no dev local | senha do Postgres do `docker-compose.dev.yml` (use a mesma em `DATABASE_URL`/`DIRECT_URL`) |
 | `DATABASE_URL` | sim | conexão da API com o Postgres |
-| `DIRECT_URL` | sim | conexão usada pelo Prisma Migrate (a mesma URL, quando não há pooler) |
+| `DIRECT_URL` | sim | conexão do dono, usada pelas migrações, seed e comandos; com [isolamento no banco](docs/multi-cliente/08-isolamento-no-banco.md), `DATABASE_URL` usa `jogae_app` |
 | `JWT_SECRET` | sim | assinatura dos tokens JWT (login de dono/funcionário). A API não sobe sem ela; com menos de 32 caracteres só registra um aviso (gere com `openssl rand -hex 32`) |
 | `CORS_ORIGINS` | não | origens permitidas, separadas por vírgula (ex.: `https://jogae.razielhub.cloud,http://localhost:5173`). Sem a variável só o `localhost:5173` de desenvolvimento é aceito (em produção o front usa o mesmo domínio, via `/api`); `*` é ignorado |
 | `OTP_EXPOSE_DEV_CODE` | não (default desligada) | `true` devolve o código OTP na resposta de `/player-auth/request-otp` (`devCode`). Existe porque ainda não há provedor de SMS/WhatsApp; use **só em ambiente de demonstração com dados fictícios**. **Deve estar desligada antes de qualquer cliente real**, senão qualquer pessoa entra como qualquer jogador sabendo o telefone |

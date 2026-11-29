@@ -2,7 +2,9 @@ import { Controller, Get, Param, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { StorefrontService } from './storefront.service';
 import { parseThemeOverrides } from './theme/theme.util';
+import { CrossTenant } from '../../shared/database/cross-tenant.decorator';
 
+@CrossTenant()
 @Controller('public/stats')
 export class PublicStatsController {
   constructor(private readonly storefront: StorefrontService) {}
@@ -13,6 +15,7 @@ export class PublicStatsController {
   }
 }
 
+@CrossTenant()
 @Controller('public/estabelecimentos')
 export class PublicEstablishmentController {
   constructor(private readonly storefront: StorefrontService) {}

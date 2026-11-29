@@ -7,6 +7,7 @@
 5. [Estrutura do frontend](05-estrutura-frontend.md): pastas e teste das telas.
 6. [Operação de clientes](06-operacao-de-clientes.md): suspender, reativar e registro de ações.
 7. [Ambiente de teste](07-ambiente-de-teste.md): como subir, acessar e desligar.
+8. [Isolamento no banco](08-isolamento-no-banco.md): RLS, limites, publicação e restauração.
 
 ## Situação (29/11/2026)
 
@@ -21,7 +22,7 @@ O trabalho está salvo em commits locais na branch `claude/jogae-multi-tenant-ar
 | A. Arrumar a casa | pronta na branch, **não publicada**, com as pendências de organização concluídas em 29/11/2026: ver [backend](04-estrutura-backend.md) e [frontend](05-estrutura-frontend.md) |
 | B. Modelo novo | pronta na branch (B1 a B4), **não publicada**; publica junto com a etapa C |
 | C. Telas | C1 (frontend por assunto), C2 (equipe e papéis) e C3 (ficha do cliente) prontas na branch; C4 (convites) **pulada**, [revisar no final](#revisar-no-final) |
-| D. Primeiro cliente | D1 (suspender e reativar), D2 (registro de ações) e D3 (ambiente de teste) prontas na branch; faltam isolamento no banco (RLS) e backup fora do servidor |
+| D. Primeiro cliente | D1 (suspender e reativar), D2 (registro de ações), D3 (ambiente de teste) e [isolamento no banco](08-isolamento-no-banco.md) (RLS, 29/11/2026) prontos na branch; falta o backup fora do servidor |
 | E. Crescimento | não iniciada |
 
 O diagnóstico descreve o commit `0275909`, anterior a estas mudanças.

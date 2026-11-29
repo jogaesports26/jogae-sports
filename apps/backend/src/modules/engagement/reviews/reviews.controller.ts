@@ -21,11 +21,13 @@ import { CurrentTenant } from '../../tenancy/current-tenant.decorator';
 import type { Tenant } from '../../tenancy/tenant';
 import { Can } from '../../tenancy/can.decorator';
 import { PermissionsGuard } from '../../tenancy/permissions.guard';
+import { CrossTenant } from '../../../shared/database/cross-tenant.decorator';
 
 @Controller()
 export class ReviewsController {
   constructor(private readonly reviewsService: ReviewsService) {}
 
+  @CrossTenant()
   @Post('me/reservations/:id/review')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('PLAYER')
@@ -37,6 +39,7 @@ export class ReviewsController {
     return this.reviewsService.createForPlayer(user.sub, reservationId, dto);
   }
 
+  @CrossTenant()
   @Get('public/courts/:id/reviews')
   list(@Param('id') courtId: string) {
     return this.reviewsService.listForCourt(courtId);

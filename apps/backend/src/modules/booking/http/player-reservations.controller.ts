@@ -19,7 +19,9 @@ import { PlayerBookingService } from '../usecases/player-booking.service';
 import { CreatePlayerReservationDto } from './dto/create-player-reservation.dto';
 import { RescheduleReservationDto } from './dto/reschedule-reservation.dto';
 import { Audit } from '../../audit/audit.decorator';
+import { CrossTenant } from '../../../shared/database/cross-tenant.decorator';
 
+@CrossTenant()
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('PLAYER')

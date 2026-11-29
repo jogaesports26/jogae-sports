@@ -32,6 +32,8 @@ Organização e estabelecimento ficam separados desde já, mesmo que quase todo 
 
 Trade-off da RLS: no Prisma exige transação por requisição, com o contexto local à transação (`set_config(..., true)`) e negação quando faltar. Por isso vem depois, quando o escopo da aplicação já estiver testado; a meta é tê-la antes do segundo cliente.
 
+Implementada em 29/11/2026 com um papel único e escopo por operação, sem papéis separados para jogador e plataforma: ver [isolamento no banco](08-isolamento-no-banco.md).
+
 ## 2.3 Modelo de dados
 
 ```

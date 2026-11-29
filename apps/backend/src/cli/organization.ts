@@ -92,7 +92,10 @@ export async function runOrganizationCommand(
 }
 
 if (require.main === module) {
-  const prisma = new PrismaClient();
+  // Comando de operação: usa a conexão de dono, sem as restrições da API.
+  const prisma = new PrismaClient({
+    datasourceUrl: process.env.DIRECT_URL || process.env.DATABASE_URL,
+  });
   runOrganizationCommand(prisma, process.argv.slice(2), (line) =>
     console.log(line),
   )

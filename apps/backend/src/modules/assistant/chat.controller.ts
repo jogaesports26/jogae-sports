@@ -10,7 +10,9 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { ChatService } from './chat.service';
 import { SendMessageDto } from './dto/send-message.dto';
+import { CrossTenant } from '../../shared/database/cross-tenant.decorator';
 
+@CrossTenant()
 @Controller('chat')
 export class ChatController {
   constructor(private readonly chatService: ChatService) {}

@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
+import { requestScopeMiddleware } from './shared/database/tenant-scope';
 import { PrismaExceptionFilter } from './shared/http/prisma-exception.filter';
 import { resolveCorsOrigins, resolveTrustProxy } from './shared/config/env';
 
@@ -24,6 +25,9 @@ export function configureApp(app: NestExpressApplication): void {
   app.use((req: Request, res: Response, next: NextFunction) =>
     (IMAGE_ROUTES.test(req.path) ? largeJson : smallJson)(req, res, next),
   );
+
+  // Depois da leitura do corpo, para o contexto da requisição não se perder no caminho.
+  app.use(requestScopeMiddleware);
 
   app.enableCors({ origin: resolveCorsOrigins() });
 

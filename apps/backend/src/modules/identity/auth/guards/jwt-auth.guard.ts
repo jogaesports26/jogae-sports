@@ -8,6 +8,10 @@ import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { PrismaService } from '../../../../shared/database/prisma.service';
 import {
+  acrossTenants,
+  scopeRequestToTenant,
+} from '../../../../shared/database/tenant-scope';
+import {
   permissionFromRole,
   STAFF_ROLES,
 } from '../../../tenancy/staff/staff-permission';
@@ -64,6 +68,9 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     request.user = await this.revalidate(payload);
+    // Daqui em diante o banco só mostra o cliente de quem está autenticado.
+    const tenant = request.user.tenant;
+    if (tenant) scopeRequestToTenant(tenant.organizationId);
     return true;
   }
 
@@ -78,36 +85,39 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const isStaff = payload.role === 'STAFF';
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
-      select: {
-        role: true,
-        passwordChangedAt: true,
-        memberships: {
-          // Cada porta aceita só os seus papéis: o painel do dono e o acesso da equipe.
-          where: {
-            active: true,
-            role: { in: isStaff ? STAFF_ROLES : ['OWNER'] },
-          },
-          orderBy: { createdAt: 'asc' },
-          take: 1,
-          select: {
-            role: true,
-            organization: {
-              select: {
-                id: true,
-                status: true,
-                establishments: {
-                  select: { id: true },
-                  orderBy: { createdAt: 'asc' },
-                  take: 1,
+    // Descobrir de quem é a sessão precisa olhar os vínculos antes de existir um cliente.
+    const user = await acrossTenants(() =>
+      this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: {
+          role: true,
+          passwordChangedAt: true,
+          memberships: {
+            // Cada porta aceita só os seus papéis: o painel do dono e o acesso da equipe.
+            where: {
+              active: true,
+              role: { in: isStaff ? STAFF_ROLES : ['OWNER'] },
+            },
+            orderBy: { createdAt: 'asc' },
+            take: 1,
+            select: {
+              role: true,
+              organization: {
+                select: {
+                  id: true,
+                  status: true,
+                  establishments: {
+                    select: { id: true },
+                    orderBy: { createdAt: 'asc' },
+                    take: 1,
+                  },
                 },
               },
             },
           },
         },
-      },
-    });
+      }),
+    );
 
     const membership = user?.memberships[0];
     if (

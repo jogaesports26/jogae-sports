@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call */
 // As respostas do supertest chegam sem tipo.
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { PrismaService } from '../src/shared/database/prisma.service';
+import type { PrismaClient } from '@prisma/client';
 import { Api, Tenant, client, createTenant, createTestApp } from './helpers';
 
 describe('contexto de cliente vindo do banco', () => {
   let app: NestExpressApplication;
-  let prisma: PrismaService;
+  let prisma: PrismaClient;
   let api: Api;
   let a: Tenant;
   let b: Tenant;

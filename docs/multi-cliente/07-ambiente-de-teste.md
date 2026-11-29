@@ -39,6 +39,8 @@ Outras arenas: `/ace-tenis`, `/praiana-volei`, `/move-mais`. Administrador: crie
 
 Suspender uma arena no teste: `docker exec jogae-ensaio-api node dist/cli/organization.js suspend arena-vitoria "teste"`.
 
+Como a API vai funcionar depois do [isolamento no banco](08-isolamento-no-banco.md), aqui ela já conecta com o usuário restrito `jogae_app`.
+
 ## O que é diferente de produção
 
 - Banco em memória: some ao parar o ambiente ou reiniciar o servidor, que não o religa sozinho.
