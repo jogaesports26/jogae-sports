@@ -35,7 +35,7 @@ export default tseslint.config(
   {
     // Testes usam mocks tipados frouxamente (as any) de propósito — não vale a
     // rigidez de tipos estrita do resto do backend aqui.
-    files: ['**/*.spec.ts'],
+    files: ['**/*.spec.ts', 'src/**/testing/**/*.ts'],
     rules: {
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
