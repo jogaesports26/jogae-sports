@@ -31,10 +31,10 @@ Outras arenas: `/ace-tenis`, `/praiana-volei`, `/move-mais`. Administrador: crie
 
 ## Painel do Dono
 
-Em `http://localhost:8120/plataforma`. Crie o seu acesso de teste (ou troque `create` por `reset`, com o mesmo e-mail e sem o nome, se ele já existir):
+Em `http://localhost:8120/plataforma`. Crie o seu acesso de teste (ou troque `create` por `reset`, com o mesmo usuário e sem o nome, se ele já existir):
 
 ```bash
-docker exec jogae-ensaio-api node dist/cli/platform-admin.js create voce@jogae.test "Seu nome"
+docker exec jogae-ensaio-api node dist/cli/platform-admin.js create seu.usuario "Seu nome"
 ```
 
 A senha provisória e a chave do autenticador aparecem uma vez. No aplicativo autenticador do celular, adicione uma conta digitando a chave. As arenas de teste são de demonstração: marque **Incluir contas de demonstração** para vê-las.

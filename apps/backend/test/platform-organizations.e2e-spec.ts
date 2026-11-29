@@ -16,7 +16,7 @@ import {
   type Tenant,
 } from './helpers';
 
-const EMAIL = 'ficha@plataforma.test';
+const USER = 'ficha.plataforma';
 
 describe('ficha e suspensão pela plataforma', () => {
   let app: NestExpressApplication;
@@ -68,13 +68,13 @@ describe('ficha e suspensão pela plataforma', () => {
     ).expect(200);
 
     const lines: string[] = [];
-    await runPlatformAdminCommand(owner, ['create', EMAIL, 'Dono'], (line) =>
+    await runPlatformAdminCommand(owner, ['create', USER, 'Dono'], (line) =>
       lines.push(line),
     );
     const value = (label: string) =>
       lines.find((l) => l.startsWith(label))!.slice(label.length);
     const step1 = await api('post', '/platform/auth/login', undefined, {
-      email: EMAIL,
+      username: USER,
       password: value('Senha provisória: '),
     }).expect(200);
     const step2 = await api('post', '/platform/auth/verify', undefined, {
@@ -85,7 +85,7 @@ describe('ficha e suspensão pela plataforma', () => {
   }, 60_000);
 
   afterAll(async () => {
-    await owner.platformAdmin.deleteMany({ where: { email: EMAIL } });
+    await owner.platformAdmin.deleteMany({ where: { username: USER } });
     await app.close();
   });
 

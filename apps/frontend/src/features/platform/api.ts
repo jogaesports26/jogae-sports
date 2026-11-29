@@ -61,8 +61,8 @@ async function authed(path: string, body?: object): Promise<Response> {
 
 const json = <T>(response: Response) => response.json() as Promise<T>
 
-export const login = (email: string, password: string) =>
-  send('/auth/login', { body: { email, password } }).then(json<{ challengeToken: string }>)
+export const login = (username: string, password: string) =>
+  send('/auth/login', { body: { username, password } }).then(json<{ challengeToken: string }>)
 export const verify = (challengeToken: string, code: string) =>
   send('/auth/verify', { body: { challengeToken, code } }).then(json<{ accessToken: string }>)
 export const logout = () => authed('/auth/logout', {})
@@ -70,7 +70,7 @@ export const changePassword = (currentPassword: string, newPassword: string) =>
   authed('/auth/password', { currentPassword, newPassword })
 
 export interface Admin {
-  email: string
+  username: string
   name: string
 }
 export const fetchMe = () => authed('/me').then(json<Admin>)

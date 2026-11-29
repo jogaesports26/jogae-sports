@@ -3,23 +3,24 @@ import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { seal } from '../modules/platform/auth/secret-box';
 import { generateTotpSecret, totpUri } from '../modules/platform/auth/totp';
+import { USERNAME } from '../modules/platform/auth/username';
 import { platformConfig } from '../modules/platform/platform-config';
 import { BCRYPT_ROUNDS } from '../shared/security/bcrypt';
 
 /**
  * Administrador da plataforma, só pelo servidor (não há rota na API para criar ou redefinir):
  *   node dist/cli/platform-admin.js list
- *   node dist/cli/platform-admin.js create <e-mail> "Nome"
- *   node dist/cli/platform-admin.js reset <e-mail>      nova senha e novo autenticador
- *   node dist/cli/platform-admin.js disable <e-mail>
+ *   node dist/cli/platform-admin.js create <usuario> "Nome"
+ *   node dist/cli/platform-admin.js reset <usuario>      nova senha e novo autenticador
+ *   node dist/cli/platform-admin.js disable <usuario>
  * A senha provisória e a chave do autenticador aparecem uma única vez.
  */
 const USAGE =
-  'uso: list | create <e-mail> "Nome" | reset <e-mail> | disable <e-mail>';
+  'uso: list | create <usuario> "Nome" | reset <usuario> | disable <usuario>';
 
 export async function runPlatformAdminCommand(
   prisma: PrismaClient,
-  [command, rawEmail, ...rest]: string[],
+  [command, rawUsername, ...rest]: string[],
   print: (line: string) => void,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<void> {
@@ -28,25 +29,32 @@ export async function runPlatformAdminCommand(
       orderBy: { createdAt: 'asc' },
     });
     for (const a of admins) {
-      print([a.active ? 'ativo' : 'desativado', a.email, a.name].join(' | '));
+      print(
+        [a.active ? 'ativo' : 'desativado', a.username, a.name].join(' | '),
+      );
     }
     if (admins.length === 0) print('Nenhum administrador.');
     return;
   }
 
-  const email = rawEmail?.trim().toLowerCase();
-  if (
-    !email?.includes('@') ||
-    !['create', 'reset', 'disable'].includes(command)
-  ) {
+  const username = rawUsername?.trim().toLowerCase();
+  if (!username || !['create', 'reset', 'disable'].includes(command)) {
     throw new Error(USAGE);
   }
-  const existing = await prisma.platformAdmin.findUnique({ where: { email } });
+  // Só contas novas precisam seguir o formato; as antigas ainda podem ser desativadas.
+  if (command === 'create' && !USERNAME.test(username)) {
+    throw new Error(
+      'Usuário inválido: de 3 a 60 caracteres, com letras sem acento, números, ponto, hífen ou _',
+    );
+  }
+  const existing = await prisma.platformAdmin.findUnique({
+    where: { username },
+  });
   if (command === 'create' && existing) {
-    throw new Error('Já existe um administrador com esse e-mail (use reset)');
+    throw new Error('Já existe um administrador com esse usuário (use reset)');
   }
   if (command !== 'create' && !existing) {
-    throw new Error('Nenhum administrador com esse e-mail');
+    throw new Error('Nenhum administrador com esse usuário');
   }
   const record = (action: string, adminId: string) =>
     prisma.auditLog.create({
@@ -55,11 +63,11 @@ export async function runPlatformAdminCommand(
 
   if (command === 'disable') {
     await prisma.platformAdmin.update({
-      where: { email },
+      where: { username },
       data: { active: false, sessionVersion: { increment: 1 } },
     });
     await record('platform.admin.disable', existing!.id);
-    print(`${email}: desativado`);
+    print(`${username}: desativado`);
     return;
   }
 
@@ -86,18 +94,18 @@ export async function runPlatformAdminCommand(
   const admin =
     command === 'create'
       ? await prisma.platformAdmin.create({
-          data: { email, name, ...credentials },
+          data: { username, name, ...credentials },
         })
       : await prisma.platformAdmin.update({
-          where: { email },
+          where: { username },
           data: { ...credentials, sessionVersion: { increment: 1 } },
         });
   await record(`platform.admin.${command}`, admin.id);
 
-  print(`Administrador: ${email}`);
+  print(`Administrador: ${username}`);
   print(`Senha provisória: ${password}`);
   print(`Chave do autenticador: ${secret}`);
-  print(`Endereço para o autenticador: ${totpUri(secret, email)}`);
+  print(`Endereço para o autenticador: ${totpUri(secret, username)}`);
   print(
     'Guarde agora: nada disso é mostrado de novo. Troque a senha no primeiro acesso.',
   );

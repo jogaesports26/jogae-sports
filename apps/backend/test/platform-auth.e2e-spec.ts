@@ -19,8 +19,8 @@ import {
   type Tenant,
 } from './helpers';
 
-const EMAIL = 'dono@plataforma.test';
-const REFUSED = 'E-mail, senha ou código inválidos';
+const USER = 'dono.plataforma';
+const REFUSED = 'Usuário, senha ou código inválidos';
 
 describe('acesso à plataforma', () => {
   let app: NestExpressApplication;
@@ -41,7 +41,7 @@ describe('acesso à plataforma', () => {
   const newCredentials = async (verb: 'create' | 'reset') => {
     const out = await command(
       verb,
-      EMAIL,
+      USER,
       ...(verb === 'create' ? ['Dono'] : []),
     );
     password = out.value('Senha provisória: ');
@@ -51,13 +51,16 @@ describe('acesso à plataforma', () => {
   /** Libera o intervalo atual: no teste há várias entradas dentro dos mesmos 30 segundos. */
   const code = async () => {
     await owner.platformAdmin.update({
-      where: { email: EMAIL },
+      where: { username: USER },
       data: { totpLastStep: null },
     });
     return totpCode(secret, totpStep(Date.now()));
   };
-  const login = (pass = password, email = EMAIL) =>
-    api('post', '/platform/auth/login', undefined, { email, password: pass });
+  const login = (pass = password, username = USER) =>
+    api('post', '/platform/auth/login', undefined, {
+      username,
+      password: pass,
+    });
   const challenge = async () =>
     (await login().expect(200)).body.challengeToken as string;
   const verify = (challengeToken: string, value: string) =>
@@ -71,7 +74,7 @@ describe('acesso à plataforma', () => {
   const me = (token?: string) => api('get', '/platform/me', token);
   const unlock = () =>
     owner.platformAdmin.update({
-      where: { email: EMAIL },
+      where: { username: USER },
       data: { failedAttempts: 0, lockedUntil: null },
     });
 
@@ -107,17 +110,21 @@ describe('acesso à plataforma', () => {
 
   it('não guarda senha nem chave do autenticador em texto', async () => {
     const row = await owner.platformAdmin.findUniqueOrThrow({
-      where: { email: EMAIL },
+      where: { username: USER },
     });
     expect(row.passwordHash).not.toContain(password);
     expect(row.totpSecret).not.toContain(secret);
   });
 
   describe('entrar', () => {
+    it('o usuário vale com maiúsculas e espaços em volta', async () => {
+      await login(password, `  ${USER.toUpperCase()} `).expect(200);
+    });
+
     it('senha e código certos abrem a sessão', async () => {
       const token = await enter();
       const res = await me(token).expect(200);
-      expect(res.body).toEqual({ email: EMAIL, name: 'Dono' });
+      expect(res.body).toEqual({ username: USER, name: 'Dono' });
     });
 
     it('só a senha não dá acesso a nada', async () => {
@@ -126,13 +133,11 @@ describe('acesso à plataforma', () => {
       await me(step1.body.challengeToken).expect(401);
     });
 
-    it('a recusa é igual para e-mail ou senha errados', async () => {
+    it('a recusa é igual para usuário ou senha errados', async () => {
       const wrongPassword = await login('errada').expect(401);
-      const wrongEmail = await login(password, 'outro@plataforma.test').expect(
-        401,
-      );
+      const wrongUser = await login(password, 'outro.usuario').expect(401);
       expect(wrongPassword.body.message).toBe(REFUSED);
-      expect(wrongEmail.body.message).toBe(REFUSED);
+      expect(wrongUser.body.message).toBe(REFUSED);
     });
 
     it('código errado é recusado', async () => {
@@ -221,7 +226,7 @@ describe('acesso à plataforma', () => {
 
     it('sessão vencida ou assinada com outro segredo é recusada', async () => {
       const row = await owner.platformAdmin.findUniqueOrThrow({
-        where: { email: EMAIL },
+        where: { username: USER },
       });
       const payload = {
         sub: row.id,
@@ -289,7 +294,7 @@ describe('acesso à plataforma', () => {
 
     it('conta desativada perde a sessão e não entra', async () => {
       const token = await enter();
-      await command('disable', EMAIL);
+      await command('disable', USER);
       await me(token).expect(401);
       await login().expect(401);
       await newCredentials('reset');
@@ -297,18 +302,21 @@ describe('acesso à plataforma', () => {
   });
 
   describe('comando do servidor', () => {
-    it('recusa repetir o e-mail, usar um desconhecido ou omitir o nome', async () => {
-      await expect(command('create', EMAIL, 'Outro')).rejects.toThrow(/reset/);
-      await expect(command('reset', 'x@plataforma.test')).rejects.toThrow();
-      await expect(command('create', 'novo@plataforma.test')).rejects.toThrow(
-        /nome/,
-      );
-      await expect(command('apagar', EMAIL)).rejects.toThrow(/uso:/);
+    it('recusa repetir o usuário, usar um desconhecido ou omitir o nome', async () => {
+      await expect(command('create', USER, 'Outro')).rejects.toThrow(/reset/);
+      await expect(command('reset', 'ninguem')).rejects.toThrow();
+      await expect(command('create', 'novo.admin')).rejects.toThrow(/nome/);
+      await expect(command('apagar', USER)).rejects.toThrow(/uso:/);
+      for (const invalid of ['ab', 'com espaço', 'e@mail.com', '.ponto']) {
+        await expect(command('create', invalid, 'Nome')).rejects.toThrow(
+          /Usuário inválido/,
+        );
+      }
     });
 
     it('lista sem mostrar segredos', async () => {
       const { lines } = await command('list');
-      expect(lines).toEqual([`ativo | ${EMAIL} | Dono`]);
+      expect(lines).toEqual([`ativo | ${USER} | Dono`]);
     });
   });
 
@@ -344,7 +352,7 @@ describe('acesso à plataforma', () => {
         asPlatform(() =>
           db.platformAdmin.create({
             data: {
-              email: 'invasor@x.test',
+              username: 'invasor',
               name: 'x',
               passwordHash: 'x',
               totpSecret: 'x',

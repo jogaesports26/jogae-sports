@@ -6,7 +6,7 @@ import { login, PlatformError, platformToken, savePlatformToken, verify } from '
 export default function LoginScreen() {
   const navigate = useNavigate()
   const notice = (useLocation().state as { notice?: string } | null)?.notice
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [challenge, setChallenge] = useState('')
@@ -42,7 +42,7 @@ export default function LoginScreen() {
   }
 
   const sendPassword = async () => {
-    const result = await login(email, password)
+    const result = await login(username, password)
     setChallenge(result.challengeToken)
   }
   const sendCode = async () => {
@@ -63,8 +63,8 @@ export default function LoginScreen() {
           <form key="senha" onSubmit={(event) => submit(event, sendPassword)}>
             <h1>Entrar</h1>
             <label className="field">
-              E-mail
-              <input className="input" type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+              Usuário
+              <input className="input" type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} required autoFocus value={username} onChange={(e) => setUsername(e.target.value)} />
             </label>
             <label className="field">
               Senha

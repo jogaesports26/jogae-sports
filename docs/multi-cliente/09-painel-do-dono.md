@@ -14,6 +14,8 @@
 
 ## 9.2 Acesso
 
+Entra-se com **nome de usuário** (de 3 a 60 caracteres: letras sem acento, números, ponto, hífen ou `_`), não com e-mail.
+
 | Tema | Como |
 |---|---|
 | Conta | tabela própria `PlatformAdmin`, sem ligação com `User`: cadastro, "esqueci a senha" e equipe das arenas não alcançam |
@@ -98,17 +100,17 @@ Código em `apps/backend/src/modules/platform/`, comando em `cli/platform-admin.
 | `POST /platform/auth/password` | troca a senha (12 caracteres ou mais) e encerra as sessões |
 
 ```bash
-docker exec jogae-api node dist/cli/platform-admin.js create voce@exemplo.com "Seu nome"
+docker exec jogae-api node dist/cli/platform-admin.js create seu.usuario "Seu nome"
 docker exec jogae-api node dist/cli/platform-admin.js list
-docker exec jogae-api node dist/cli/platform-admin.js reset voce@exemplo.com
-docker exec jogae-api node dist/cli/platform-admin.js disable voce@exemplo.com
+docker exec jogae-api node dist/cli/platform-admin.js reset seu.usuario
+docker exec jogae-api node dist/cli/platform-admin.js disable seu.usuario
 ```
 
 O administrador fica num escopo próprio do banco (`app.scope = 'platform'`): nenhuma rota de arena, pública ou de jogador enxerga a tabela, esse escopo não enxerga dado de arena, e a API não cria nem apaga administrador.
 
 Conferido por `test/platform-auth.e2e-spec.ts`: dois passos, recusa com a mesma mensagem, código usado uma vez só (mesmo em chamadas simultâneas), bloqueio sem brecha para tentativas simultâneas, sessões vencidas, forjadas, encerradas ou desativadas, tokens de arena e plataforma recusados um no outro.
 
-**Limites:** quem souber o seu e-mail consegue bloquear a conta por 15 minutos errando a senha cinco vezes (o `reset` no servidor desbloqueia). As proteções do banco não valem contra quem execute código dentro da API. O autenticador precisa do relógio do celular certo.
+**Limites:** quem souber o seu usuário consegue bloquear a conta por 15 minutos errando a senha cinco vezes (o `reset` no servidor desbloqueia). As proteções do banco não valem contra quem execute código dentro da API. O autenticador precisa do relógio do celular certo.
 
 ### As telas
 

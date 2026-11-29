@@ -78,5 +78,5 @@ export function matchTotp(
 }
 
 /** Endereço que o aplicativo autenticador entende. */
-export const totpUri = (secret: string, email: string) =>
-  `otpauth://totp/${encodeURIComponent(`Jogaê Plataforma:${email}`)}?secret=${secret}&issuer=${encodeURIComponent('Jogaê Plataforma')}`;
+export const totpUri = (secret: string, username: string) =>
+  `otpauth://totp/${encodeURIComponent(`Jogaê Plataforma:${username}`)}?secret=${secret}&issuer=${encodeURIComponent('Jogaê Plataforma')}`;

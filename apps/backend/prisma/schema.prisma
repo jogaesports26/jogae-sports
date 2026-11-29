@@ -414,7 +414,7 @@ model AuditLog {
 /// alcança esta tabela, e o banco só a mostra no escopo da plataforma.
 model PlatformAdmin {
   id             String    @id @default(uuid())
-  email          String    @unique
+  username       String    @unique
   name           String
   passwordHash   String
   /// Chave do autenticador, cifrada com PLATFORM_TOTP_KEY.

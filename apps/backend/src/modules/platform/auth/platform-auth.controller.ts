@@ -30,7 +30,7 @@ export class PlatformAuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: PlatformLoginDto) {
-    return this.auth.login(dto.email, dto.password);
+    return this.auth.login(dto.username, dto.password);
   }
 
   @Post('auth/verify')
@@ -43,7 +43,7 @@ export class PlatformAuthController {
   @Get('me')
   @UseGuards(PlatformAuthGuard)
   me(@CurrentPlatformAdmin() admin: PlatformSession) {
-    return { email: admin.email, name: admin.name };
+    return { username: admin.username, name: admin.name };
   }
 
   @Post('auth/logout')

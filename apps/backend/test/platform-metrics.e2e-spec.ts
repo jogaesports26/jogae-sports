@@ -196,13 +196,13 @@ describe('números da plataforma', () => {
     const lines: string[] = [];
     await runPlatformAdminCommand(
       owner,
-      ['create', 'numeros@plataforma.test', 'Dono'],
+      ['create', 'numeros.plataforma', 'Dono'],
       (line) => lines.push(line),
     );
     const value = (label: string) =>
       lines.find((l) => l.startsWith(label))!.slice(label.length);
     const step1 = await api('post', '/platform/auth/login', undefined, {
-      email: 'numeros@plataforma.test',
+      username: 'numeros.plataforma',
       password: value('Senha provisória: '),
     }).expect(200);
     const step2 = await api('post', '/platform/auth/verify', undefined, {
@@ -214,7 +214,7 @@ describe('números da plataforma', () => {
 
   afterAll(async () => {
     await owner.platformAdmin.deleteMany({
-      where: { email: 'numeros@plataforma.test' },
+      where: { username: 'numeros.plataforma' },
     });
     await app.close();
   });

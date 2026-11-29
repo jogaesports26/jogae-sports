@@ -21,7 +21,7 @@ const SESSION_TTL = '8h';
 
 export interface PlatformSession {
   id: string;
-  email: string;
+  username: string;
   name: string;
 }
 
@@ -32,25 +32,25 @@ interface Token {
   purpose: Purpose;
 }
 
-// Mesma resposta para tudo: não revela se o e-mail existe, o que errou ou se está bloqueado.
+// Mesma resposta para tudo: não revela se o usuário existe, o que errou ou se está bloqueado.
 const refused = () =>
-  new UnauthorizedException('E-mail, senha ou código inválidos');
+  new UnauthorizedException('Usuário, senha ou código inválidos');
 const expired = () => new UnauthorizedException('Sessão expirada');
 
 @Injectable()
 export class PlatformAuthService {
   private readonly jwt = new JwtService({});
-  // Compara mesmo quando o e-mail não existe, para o tempo de resposta não denunciar.
+  // Compara mesmo quando o usuário não existe, para o tempo de resposta não denunciar.
   private readonly decoy = bcrypt.hash('senha-que-ninguem-tem', BCRYPT_ROUNDS);
 
   constructor(private readonly prisma: PrismaService) {}
 
   /** Passo 1: senha certa devolve um comprovante curto, que só serve para enviar o código. */
-  async login(email: string, password: string) {
+  async login(username: string, password: string) {
     const config = this.config();
     const admin = await asPlatform(() =>
       this.prisma.platformAdmin.findUnique({
-        where: { email: email.trim().toLowerCase() },
+        where: { username: username.trim().toLowerCase() },
       }),
     );
     // A vaga é reservada antes de conferir: tentativas simultâneas não passam do limite.
@@ -109,14 +109,14 @@ export class PlatformAuthService {
     await this.record(admin.id, 'platform.login');
     return {
       accessToken: this.sign(config, admin, 'platform', SESSION_TTL),
-      admin: { email: admin.email, name: admin.name },
+      admin: { username: admin.username, name: admin.name },
     };
   }
 
   /** Quem é o dono da sessão, conferido no banco a cada pedido. */
   async session(accessToken: string): Promise<PlatformSession> {
     const admin = await this.fromToken(this.config(), accessToken, 'platform');
-    return { id: admin.id, email: admin.email, name: admin.name };
+    return { id: admin.id, username: admin.username, name: admin.name };
   }
 
   /** Sair derruba todas as sessões desta conta. */

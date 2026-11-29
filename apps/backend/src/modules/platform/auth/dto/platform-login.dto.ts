@@ -1,9 +1,9 @@
-import { IsEmail, IsString, MaxLength } from 'class-validator';
+import { IsString, MaxLength } from 'class-validator';
 
 export class PlatformLoginDto {
-  @IsEmail()
-  @MaxLength(200)
-  email: string;
+  @IsString()
+  @MaxLength(60)
+  username: string;
 
   @IsString()
   @MaxLength(200)
