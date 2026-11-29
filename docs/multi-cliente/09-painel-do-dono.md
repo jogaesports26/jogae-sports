@@ -1,6 +1,6 @@
 # 9. Painel do Dono: plano da fase 1
 
-Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Escrito em 29/11/2026; **nada programado ainda**. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
+Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Etapa 1 (acesso) pronta na branch**, não publicada; ainda não há tela. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
 
 ## 9.1 O que entra
 
@@ -75,7 +75,7 @@ Cada etapa termina com testes e um commit local.
 
 | Etapa | Entrega | Pronta quando |
 |---|---|---|
-| 1. Acesso | tabela, comando, login em dois passos, proteção das rotas | testes: senha e código errados, bloqueio, código repetido, sessão expirada ou desativada; token de arena recusado na plataforma e o contrário |
+| 1. Acesso ✔ | tabela, comando, login em dois passos, proteção das rotas | testes: senha e código errados, bloqueio, código repetido, sessão expirada ou desativada; token de arena recusado na plataforma e o contrário |
 | 2. Números | funções do banco, visão geral e lista | números conferidos com dados montados no teste; sem escopo, consulta direta na plataforma volta vazia; nenhuma resposta contém telefone ou nome de cliente final |
 | 3. Ações | ficha, histórico, suspender e reativar | arena suspensa deixa de aceitar reserva e volta ao reativar; motivo registrado |
 | 4. Telas | login, visão geral, clientes e ficha, como no desenho | fluxo completo em navegador, em 375, 768 e 1280 px, com teclado |
@@ -83,7 +83,32 @@ Cada etapa termina com testes e um commit local.
 
 O teste de rotas do RLS passa a exigir que cada rota nova use a proteção da plataforma.
 
-## 9.7 Publicação
+## 9.7 Etapa 1: o que ficou pronto
+
+Código em `apps/backend/src/modules/platform/`, comando em `cli/platform-admin.ts`, migração `20261129100000_platform_admin`.
+
+| Rota | Faz |
+|---|---|
+| `POST /platform/auth/login` | senha; devolve um comprovante de 5 minutos |
+| `POST /platform/auth/verify` | código do autenticador; devolve a sessão de 8 horas |
+| `GET /platform/me` | quem está logado |
+| `POST /platform/auth/logout` | encerra todas as sessões da conta |
+| `POST /platform/auth/password` | troca a senha (12 caracteres ou mais) e encerra as sessões |
+
+```bash
+docker exec jogae-api node dist/cli/platform-admin.js create voce@exemplo.com "Seu nome"
+docker exec jogae-api node dist/cli/platform-admin.js list
+docker exec jogae-api node dist/cli/platform-admin.js reset voce@exemplo.com
+docker exec jogae-api node dist/cli/platform-admin.js disable voce@exemplo.com
+```
+
+O administrador fica num escopo próprio do banco (`app.scope = 'platform'`): nenhuma rota de arena, pública ou de jogador enxerga a tabela, esse escopo não enxerga dado de arena, e a API não cria nem apaga administrador.
+
+Conferido por `test/platform-auth.e2e-spec.ts`: dois passos, recusa com a mesma mensagem, código usado uma vez só (mesmo em chamadas simultâneas), bloqueio sem brecha para tentativas simultâneas, sessões vencidas, forjadas, encerradas ou desativadas, tokens de arena e plataforma recusados um no outro.
+
+**Limites:** quem souber o seu e-mail consegue bloquear a conta por 15 minutos errando a senha cinco vezes (o `reset` no servidor desbloqueia). As proteções do banco não valem contra quem execute código dentro da API. O autenticador precisa do relógio do celular certo.
+
+## 9.8 Publicação
 
 1. Publicar antes a branch atual ([8](08-isolamento-no-banco.md#publicação-em-dois-passos)): a fase 1 depende do modelo novo e do RLS.
 2. Publicar a fase 1: sem as variáveis, nada fica exposto.
@@ -92,7 +117,7 @@ O teste de rotas do RLS passa a exigir que cada rota nova use a proteção da pl
 
 Perdeu o celular ou a senha: `reset` no servidor. Para desligar a área: retirar as variáveis.
 
-## 9.8 Decisões
+## 9.9 Decisões
 
 | # | Pergunta | Recomendação |
 |---|---|---|

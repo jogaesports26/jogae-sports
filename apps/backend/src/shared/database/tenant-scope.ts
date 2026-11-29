@@ -8,7 +8,9 @@ import type { NextFunction, Request, Response } from 'express';
 export type DatabaseScope =
   | { kind: 'tenant'; organizationId: string }
   /** Fluxos que atravessam clientes por natureza: páginas públicas, jogador, login e rotinas. */
-  | { kind: 'all' };
+  | { kind: 'all' }
+  /** Só a conta do administrador da plataforma e o registro das entradas dele. */
+  | { kind: 'platform' };
 
 interface Store {
   scope?: DatabaseScope;
@@ -56,4 +58,9 @@ export function asTenant<T>(
     { scope: { kind: 'tenant', organizationId } },
     async () => await work(),
   );
+}
+
+/** Executa um trecho no escopo da plataforma: nenhuma tabela de cliente fica visível. */
+export function asPlatform<T>(work: () => PromiseLike<T>): Promise<T> {
+  return storage.run({ scope: { kind: 'platform' } }, async () => await work());
 }

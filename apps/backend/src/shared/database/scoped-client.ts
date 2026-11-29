@@ -7,8 +7,8 @@ function declareScope(
   scope: DatabaseScope,
 ) {
   const organizationId = scope.kind === 'tenant' ? scope.organizationId : '';
-  const all = scope.kind === 'all' ? 'all' : '';
-  return db.$executeRaw`SELECT set_config('app.organization_id', ${organizationId}, true), set_config('app.scope', ${all}, true)`;
+  const mode = scope.kind === 'tenant' ? '' : scope.kind;
+  return db.$executeRaw`SELECT set_config('app.organization_id', ${organizationId}, true), set_config('app.scope', ${mode}, true)`;
 }
 
 /**

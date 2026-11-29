@@ -26,6 +26,8 @@ Código: `apps/backend/src/shared/database/` (`tenant-scope.ts`, `scoped-client.
 
 `Organization`, `Establishment`, `Membership`, `Court`, `PriceRule`, `MaintenanceBlock`, `RecurringMaintenanceBlock`, `Reservation`, `ReservationEquipment`, `Coupon`, `Equipment`, `Instructor`, `Customer`, `Waitlist`, `Review`, `AuditLog` e a ligação equipamento-quadra.
 
+`PlatformAdmin` só aparece no escopo da plataforma (ver [9](09-painel-do-dono.md)).
+
 Sem política, por serem identidades que não pertencem a uma organização: `User`, `Player`, `OtpCode`, `PasswordResetToken`.
 
 ## Limites

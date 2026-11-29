@@ -8,7 +8,7 @@
 6. [Operação de clientes](06-operacao-de-clientes.md): suspender, reativar e registro de ações.
 7. [Ambiente de teste](07-ambiente-de-teste.md): como subir, acessar e desligar.
 8. [Isolamento no banco](08-isolamento-no-banco.md): RLS, limites, publicação e restauração.
-9. [Painel do Dono](09-painel-do-dono.md): plano da fase 1, ainda não programado.
+9. [Painel do Dono](09-painel-do-dono.md): fase 1 aprovada; etapa 1 (acesso) pronta na branch.
 
 ## Situação (29/11/2026)
 

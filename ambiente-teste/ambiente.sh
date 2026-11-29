@@ -8,6 +8,11 @@ gerar_senhas() {
   if [ -f .env ] && ! grep -q '^ENSAIO_APP_PASSWORD=' .env; then
     echo "ENSAIO_APP_PASSWORD=$(openssl rand -hex 16)" >> .env
   fi
+  for chave in ENSAIO_PLATFORM_JWT_SECRET ENSAIO_PLATFORM_TOTP_KEY; do
+    if [ -f .env ] && ! grep -q "^$chave=" .env; then
+      echo "$chave=$(openssl rand -hex 32)" >> .env
+    fi
+  done
   [ -f .env ] && return 0
   ( umask 077
     {
@@ -15,6 +20,8 @@ gerar_senhas() {
       echo "ENSAIO_DB_PASSWORD=$(openssl rand -hex 16)"
       echo "ENSAIO_APP_PASSWORD=$(openssl rand -hex 16)"
       echo "ENSAIO_JWT_SECRET=$(openssl rand -hex 32)"
+      echo "ENSAIO_PLATFORM_JWT_SECRET=$(openssl rand -hex 32)"
+      echo "ENSAIO_PLATFORM_TOTP_KEY=$(openssl rand -hex 32)"
       echo "ENSAIO_SENHA_DONO=Dono-$(openssl rand -hex 6)"
       echo "ENSAIO_SENHA_EQUIPE=Equipe-$(openssl rand -hex 6)"
     } > .env )

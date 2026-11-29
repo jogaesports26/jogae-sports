@@ -302,12 +302,12 @@ model ReservationEquipment {
 
 /// Quem contrata o Jogaê. Ver docs/multi-cliente/02-arquitetura-alvo.md.
 model Organization {
-  id        String   @id @default(uuid())
+  id        String             @id @default(uuid())
   name      String
   /// Suspensa: o painel só consulta e a lojinha não aceita reservas. Nada é apagado.
-  status         OrganizationStatus @default(ACTIVE)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  status    OrganizationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
 
   establishments Establishment[]
   memberships    Membership[]
@@ -406,4 +406,24 @@ model AuditLog {
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([organizationId, createdAt])
+}
+
+/// Quem opera a plataforma. Sem ligação com `User`: nada do cadastro ou da equipe das arenas
+/// alcança esta tabela, e o banco só a mostra no escopo da plataforma.
+model PlatformAdmin {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  name           String
+  passwordHash   String
+  /// Chave do autenticador, cifrada com PLATFORM_TOTP_KEY.
+  totpSecret     String
+  /// Último intervalo aceito: um código não vale duas vezes.
+  totpLastStep   Int?
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime? @db.Timestamptz(3)
+  /// Muda ao sair, trocar a senha ou redefinir: derruba as sessões abertas.
+  sessionVersion Int       @default(0)
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
 }

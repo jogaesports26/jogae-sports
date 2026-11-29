@@ -441,6 +441,8 @@ describe('isolamento no banco (RLS)', () => {
       'AuthController.forgotPassword',
       'AuthController.resetPassword',
       'PlayerAuthController',
+      // Entrada do administrador: declara o próprio escopo, que não vê tabela de cliente.
+      'PlatformAuthController',
     ];
     const undeclared: string[] = [];
     const both: string[] = [];

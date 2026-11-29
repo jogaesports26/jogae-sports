@@ -26,6 +26,7 @@ import { CouponsModule } from './modules/catalog/coupons/coupons.module';
 import { EquipmentModule } from './modules/catalog/equipment/equipment.module';
 import { StaffModule } from './modules/tenancy/staff/staff.module';
 import { StaffAuthModule } from './modules/identity/staff-auth/staff-auth.module';
+import { PlatformModule } from './modules/platform/platform.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { StaffAuthModule } from './modules/identity/staff-auth/staff-auth.module
     EquipmentModule,
     StaffModule,
     StaffAuthModule,
+    PlatformModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
