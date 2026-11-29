@@ -1,6 +1,6 @@
 # 8. Isolamento no banco (RLS)
 
-Segunda barreira entre clientes: se um trecho do código esquecer o filtro, o PostgreSQL continua não entregando linha de outra organização. Implementado em 29/11/2026, ainda **não publicado**.
+Segunda barreira entre clientes: se um trecho do código esquecer o filtro, o PostgreSQL continua não entregando linha de outra organização. Implementado e **publicado em produção em 29/11/2026**, com o isolamento ligado.
 
 ## Como funciona
 
@@ -48,6 +48,8 @@ Sem política, por serem identidades que não pertencem a uma organização: `Us
 Testes em `apps/backend/test/rls.e2e-spec.ts`. Conferido que 44 dos 48 falham quando a API conecta como dono.
 
 ## Publicação, em dois passos
+
+Feita em 29/11/2026. Fica como guia para um servidor novo.
 
 Depois do backup com restauração ensaiada exigido pela etapa B:
 

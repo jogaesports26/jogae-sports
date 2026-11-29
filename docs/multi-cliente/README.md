@@ -8,22 +8,22 @@
 6. [Operação de clientes](06-operacao-de-clientes.md): suspender, reativar e registro de ações.
 7. [Ambiente de teste](07-ambiente-de-teste.md): como subir, acessar e desligar.
 8. [Isolamento no banco](08-isolamento-no-banco.md): RLS, limites, publicação e restauração.
-9. [Painel do Dono](09-painel-do-dono.md): fase 1 aprovada; etapas 1 a 4 (acesso, números, ações e telas) prontas na branch.
+9. [Painel do Dono](09-painel-do-dono.md): fase 1 aprovada; etapas 1 a 5 publicadas em 29/11/2026.
 
 ## Situação (29/11/2026)
 
-O trabalho está salvo em commits locais na branch `claude/jogae-multi-tenant-arch-47f820`; **nada foi enviado ao GitHub nem publicado**.
+**Publicado em produção em 29/11/2026** (commit `76ae213`), com o isolamento no banco ligado e o Painel do Dono disponível. Backup anterior: `/srv/backups/jogae/2026-11-29-pre-publicacao-153504`. Nada foi enviado ao GitHub.
 
 | Etapa | Estado |
 |---|---|
 | 0. Segurança | publicada em 28/11/2026. Corrige S1, S3, S4, S5, S6 e S7; S2 depende de configuração; S8 depende da decisão D4 |
 | 1. Rede de testes | pronta: `npm run test:isolation` em `apps/backend` (precisa de Docker) |
 | 2. Expandir o banco | publicada em 28/11/2026, depois de ensaio em cópia do backup; conferências de integridade todas em zero |
-| Correções pós-revisão | código de login e link de senha de uso único, código guardado só como HMAC (prontas, **não publicadas**) |
-| A. Arrumar a casa | pronta na branch, **não publicada**, com as pendências de organização concluídas em 29/11/2026: ver [backend](04-estrutura-backend.md) e [frontend](05-estrutura-frontend.md) |
-| B. Modelo novo | pronta na branch (B1 a B4), **não publicada**; publica junto com a etapa C |
-| C. Telas | C1 (frontend por assunto), C2 (equipe e papéis) e C3 (ficha do cliente) prontas na branch; C4 (convites) **pulada**, [revisar no final](#revisar-no-final) |
-| D. Primeiro cliente | D1 (suspender e reativar), D2 (registro de ações), D3 (ambiente de teste) e [isolamento no banco](08-isolamento-no-banco.md) (RLS, 29/11/2026) prontos na branch; falta o backup fora do servidor |
+| Correções pós-revisão | código de login e link de senha de uso único, código guardado só como HMAC (publicadas em 29/11/2026) |
+| A. Arrumar a casa | publicada em 29/11/2026, com as pendências de organização concluídas em 29/11/2026: ver [backend](04-estrutura-backend.md) e [frontend](05-estrutura-frontend.md) |
+| B. Modelo novo | publicada em 29/11/2026 (B1 a B4) |
+| C. Telas | C1 (frontend por assunto), C2 (equipe e papéis) e C3 (ficha do cliente) publicadas em 29/11/2026; C4 (convites) **pulada**, [revisar no final](#revisar-no-final) |
+| D. Primeiro cliente | D1 (suspender e reativar), D2 (registro de ações), D3 (ambiente de teste) e [isolamento no banco](08-isolamento-no-banco.md) (RLS, 29/11/2026) publicados em 29/11/2026; falta o backup fora do servidor |
 | E. Crescimento | não iniciada |
 
 O diagnóstico descreve o commit `0275909`, anterior a estas mudanças.

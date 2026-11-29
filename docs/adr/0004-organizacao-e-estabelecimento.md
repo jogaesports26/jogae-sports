@@ -1,7 +1,7 @@
 # ADR 0004: Organização e estabelecimento em banco compartilhado
 
 - Data: 2026-11-28
-- Status: Aceita (o dono pediu a implementação em 28/11/2026). Implementada na etapa B, ainda não publicada; em produção estão só as tabelas de transição. Se aceita, revê o "um dono, uma arena" do ADR 0002; o modelo SaaS continua.
+- Status: Aceita e publicada em produção em 29/11/2026.
 
 ## Contexto
 Hoje a linha `User` do dono é o login, o cliente e o estabelecimento. Não há como ter duas unidades, vários responsáveis, plano, suspensão ou administração da plataforma.

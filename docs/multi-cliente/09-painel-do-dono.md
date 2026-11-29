@@ -1,6 +1,6 @@
 # 9. Painel do Dono: plano da fase 1
 
-Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Etapas 1 (acesso), 2 (números), 3 (ações) e 4 (telas) prontas na branch** e no ambiente de teste, não publicadas. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
+Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Publicada em produção em 29/11/2026** (etapas 1 a 5). Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
 
 ## 9.1 O que entra
 
@@ -83,7 +83,7 @@ Cada etapa termina com testes e um commit local.
 | 2. Números ✔ | funções do banco, visão geral e lista | números conferidos com dados montados no teste; sem escopo, consulta direta na plataforma volta vazia; nenhuma resposta contém telefone ou nome de cliente final |
 | 3. Ações ✔ | ficha, histórico, suspender e reativar | arena suspensa deixa de aceitar reserva e volta ao reativar; motivo registrado |
 | 4. Telas ✔ | login, visão geral, clientes e ficha, como no desenho | fluxo completo em navegador, em 375, 768 e 1280 px, com teclado |
-| 5. Ensaio | ambiente de teste e cópia do backup | migração sobre a cópia sem perda; restauração em servidor novo |
+| 5. Ensaio ✔ | ambiente de teste e cópia do backup | migração sobre a cópia sem perda; restauração em servidor novo |
 
 O teste de rotas do RLS passa a exigir que cada rota nova use a proteção da plataforma.
 

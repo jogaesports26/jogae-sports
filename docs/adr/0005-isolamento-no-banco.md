@@ -1,7 +1,7 @@
 # ADR 0005: Row Level Security com um papel restrito e escopo por operação
 
 - Data: 2026-11-29
-- Status: Aceita (o dono pediu a implementação). Ainda não publicada.
+- Status: Aceita e publicada em produção em 29/11/2026.
 
 ## Contexto
 O isolamento dependia dos filtros do código e das chaves compostas. Uma consulta sem filtro entregaria dados de outra organização.
