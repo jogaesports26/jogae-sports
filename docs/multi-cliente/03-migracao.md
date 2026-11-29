@@ -21,6 +21,27 @@ Revisto em 28/11/2026: o dono informou que **os dados do banco são só de teste
 
 As etapas A e B podem ser feitas e revisadas sem tocar em produção. Como a B muda o contrato de equipe e clientes, B e C são publicadas juntas.
 
+### Partes da etapa B
+
+| Parte | Entrega | Estado |
+|---|---|---|
+| **B1. Contexto de cliente** | organização, unidade e papel resolvidos no banco a cada requisição; rotas de gestão filtram por unidade (quadras, instrutores, equipamentos, agenda, relatórios, avaliações, fila) ou organização (cupons, clientes) | pronta na branch |
+| **B2. Dono dos dados** | perfil e lojinha leem e gravam `Establishment`; cadastro cria organização, unidade e vínculo; `StaffMember` vira `User` + `Membership`; permissões por papel; seed adaptado | pronta na branch |
+| **B3. Banco final** | sai `ownerId` e os gatilhos antigos; organização e unidade obrigatórias; chaves compostas na reserva e nos itens; equipamento só em quadra da mesma unidade; restrição de horário sobreposto; datas com fuso | pronta na branch |
+| **B4. Ficha do cliente** | `Customer` por organização (um por telefone); reserva aponta para a ficha; nascimento sai de `Player` | pronta na branch |
+
+**Ensaio da B3** (28/11/2026, imagem construída sobre cópia do backup do dia): 26 migrações aplicadas; contas, quadras, reservas, itens e cupons mantidos; horários das reservas idênticos; seed rodou duas vezes; login de dono e de funcionário e permissões conferidos. A primeira tentativa **falhou**: a conversão de datas tinha um erro de escrita que só aparece com linhas na tabela, e os testes usam banco vazio. Nada ficou aplicado, o arquivo foi corrigido e o ensaio repetido. **Toda migração que converte dados precisa ser ensaiada numa cópia.**
+
+**Ensaio da B4** (28/11/2026): 27 migrações sobre a cópia; por organização, número de clientes, reservas, valor e faltas iguais ao cálculo antigo; 72 fichas e nenhuma reserva sem ficha. O backup não tinha data de nascimento em reservas, então a cópia desse campo foi testada à parte com um valor inserido.
+
+Mudanças de comportamento: o nome mostrado na tela Clientes é o da ficha, que fica o primeiro informado até a arena corrigir (desde a C3), e o jogador mudar o próprio nome não reescreve fichas; telefones que diferem só na pontuação caem na mesma ficha.
+
+A restrição de sobreposição precisa da extensão `btree_gist` (disponível na imagem `postgres:16.15-alpine`).
+
+**Publicação:** a migração `20261128150000` remove a tabela `StaffMember` e as colunas de perfil de `User`. A volta automática do `publicar.sh` (só a imagem) **não funciona** depois dela: é preciso restaurar o backup junto. Ensaiada em 28/11/2026 numa cópia do backup do mesmo dia: 8 donos e 3 funcionários convertidos, 22 quadras e 269 reservas mantidas, nenhum dono sem unidade.
+
+Mudanças de comportamento: o e-mail de um funcionário não pode repetir o de nenhuma outra conta; o papel Administrador passou a ser criado pela tela Equipe na etapa C2.
+
 ## 3.3 O que se aproveita do que já foi feito
 
 - Correções de segurança, sessão, remarcação e reservas simultâneas: valem no modelo novo.

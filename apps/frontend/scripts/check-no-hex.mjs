@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('../src', import.meta.url))
 const ALLOWED = new Set([
   'styles/tokens.css',
-  'pages/DeviceMockup.tsx',
-  'pages/SportIcons.tsx',
+  'features/landing/DeviceMockup.tsx',
+  'shared/components/SportIcons.tsx',
 ])
 const HEX = /#[0-9a-fA-F]{3,8}\b/g
 

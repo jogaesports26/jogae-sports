@@ -4,7 +4,7 @@
  *
  * Duas famílias, que não se misturam:
  *  - MARCA (--brand-*): muda por lojinha quando o dono personaliza o tema
- *    (ver lib/theme.ts). Usada em seleção, links, preço, CTA e hero.
+ *    (ver features/settings/theme.ts). Usada em seleção, links, preço, CTA e hero.
  *  - SEMÂNTICA (--color-positive/negative/warning/info/rating): significado
  *    fixo (sucesso, erro, aviso, informação). Nunca muda com o tema.
  */
@@ -90,7 +90,7 @@
 /*
  * Modo escuro (só nas rotas da lojinha; o painel do dono continua claro).
  * Neutros são uma paleta fixa; a marca (--brand-*) é derivada em OKLCH no backend
- * (cssVarsDark em theme/theme.util.ts) e aplicada por lib/theme.ts.
+ * (cssVarsDark em theme/theme.util.ts) e aplicada por features/settings/theme.ts.
  * --color-surface precisa bater com DARK_SURFACE do backend.
  */
 :root[data-theme='dark'] {

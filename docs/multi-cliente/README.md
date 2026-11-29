@@ -3,6 +3,10 @@
 1. [Diagnóstico](01-diagnostico.md): como o sistema funciona hoje e o que falta.
 2. [Arquitetura-alvo e permissões](02-arquitetura-alvo.md): modelo, isolamento e **decisões** (2.9).
 3. [Plano de reestruturação](03-migracao.md): etapas A a E, critérios, riscos e rollback.
+4. [Estrutura do backend](04-estrutura-backend.md): onde fica cada coisa e o que o banco garante.
+5. [Estrutura do frontend](05-estrutura-frontend.md): pastas e teste das telas.
+6. [Operação de clientes](06-operacao-de-clientes.md): suspender, reativar e registro de ações.
+7. [Ambiente de teste](07-ambiente-de-teste.md): como subir, acessar e desligar.
 
 ## Situação (28/11/2026)
 
@@ -12,9 +16,27 @@
 | 1. Rede de testes | pronta: `npm run test:isolation` em `apps/backend` (precisa de Docker) |
 | 2. Expandir o banco | publicada em 28/11/2026, depois de ensaio em cópia do backup; conferências de integridade todas em zero |
 | Correções pós-revisão | código de login e link de senha de uso único, código guardado só como HMAC (prontas, **não publicadas**) |
-| A a E (substituem as antigas 3 a 7) | não iniciadas; plano revisto porque os dados atuais são só de teste |
+| A. Arrumar a casa | pronta na branch, **não publicada**: ver [estrutura do backend](04-estrutura-backend.md) |
+| B. Modelo novo | pronta na branch (B1 a B4), **não publicada**; publica junto com a etapa C |
+| C. Telas | C1 (frontend por assunto), C2 (equipe e papéis) e C3 (ficha do cliente) prontas na branch; C4 (convites) **pulada**, [revisar no final](#revisar-no-final) |
+| D. Primeiro cliente | D1 (suspender e reativar), D2 (registro de ações) e D3 (ambiente de teste) prontas na branch; faltam isolamento no banco (RLS) e backup fora do servidor |
+| E. Crescimento | não iniciada |
 
 O diagnóstico descreve o commit `0275909`, anterior a estas mudanças.
+
+## Revisar no final
+
+Itens deixados para trás de propósito. Antes de dar a reestruturação por encerrada (e antes de vender), rever um a um.
+
+| Item | Por que ficou | O que falta enquanto isso |
+|---|---|---|
+| **C4: convites por e-mail** (decisão D7) | o dono pediu para pular em 28/11/2026 | pessoa é cadastrada com e-mail e senha definidos por quem administra |
+| Recuperação de senha automática | depende do mesmo serviço de e-mail | trocar a senha só com suporte |
+| Login do jogador sem código na tela | depende de SMS ou WhatsApp | `OTP_EXPOSE_DEV_CODE` ligado em produção |
+| Login no registro de ações e valor anterior das mudanças | fora do que a D2 grava | só o que foi pedido fica registrado |
+| Ativação antes do primeiro acesso (D4) | aguarda sua decisão | cadastro novo nasce ativo |
+| "Cliente desde" com data futura | ajuste pequeno notado na C3 | aparece para quem só tem reserva futura |
+| Criar, remarcar e cancelar reserva pelo navegador | não exercitados nos testes de tela | cobertos só pelos testes de API |
 
 ## O que mudou com as etapas 0 a 2
 

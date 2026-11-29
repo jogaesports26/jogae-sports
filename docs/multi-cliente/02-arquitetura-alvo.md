@@ -117,5 +117,5 @@ Gravar na mesma transação da ação: login e falhas, convites e mudanças de p
 | D4 | Como entra um cliente novo? | Ativação manual por você; teste automático de 14 dias só quando houver processo de venda | aguarda |
 | D5 | Ao remarcar pelo jogador, recalcular o preço? | Sim | implementado; falta a tela mostrar o novo valor antes de confirmar |
 | D6 | Cupom vale na organização toda ou por estabelecimento? | Organização, com restrição opcional | aguarda |
-| D7 | Provedor de e-mail e de WhatsApp/SMS (custo novo) | E-mail antes dos convites; SMS ou WhatsApp antes de jogadores reais | aguarda |
+| D7 | Provedor de e-mail e de WhatsApp/SMS (custo novo) | E-mail antes dos convites; SMS ou WhatsApp antes de jogadores reais | adiada em 28/11/2026: convites pulados, revisar no final |
 | D8 | Domínio antes da primeira venda | Um domínio do Jogaê (arenas continuam em `/slug`); domínio por arena não está no plano | aguarda |

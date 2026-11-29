@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 // As respostas do supertest chegam sem tipo.
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { PrismaService } from '../src/shared/database/prisma.service';
 import {
   Api,
   Tenant,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CHAT_MAX_HISTORY, CHAT_MAX_MESSAGE_LENGTH, trimHistory } from '../src/lib/chatHistory.ts'
+import { CHAT_MAX_HISTORY, CHAT_MAX_MESSAGE_LENGTH, trimHistory } from '../src/features/storefront/chatHistory.ts'
 
 test('trimHistory mantém só as últimas mensagens, no limite do servidor', () => {
   const history = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? ('assistant' as const) : ('user' as const), content: `m${i}` }))

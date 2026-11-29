@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildLaneItems } from '../src/lib/dayGridRuns.ts'
+import { buildLaneItems } from '../src/features/agenda/dayGridRuns.ts'
 
-import type { LaneState } from '../src/lib/dayGridRuns.ts'
+import type { LaneState } from '../src/features/agenda/dayGridRuns.ts'
 
 type S = LaneState<{ id: string }>
 const res = (id: string): S => ({ kind: 'reserved', reservation: { id } })

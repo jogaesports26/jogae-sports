@@ -1,0 +1,80 @@
+# Ambiente de teste descartável: código desta pasta, dados de demonstração, só em 127.0.0.1.
+# Não é produção: outro nome de projeto, outra rede, banco em memória, sem volta automática no boot.
+name: jogae-ensaio
+
+x-comum: &comum
+  restart: "no"
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+x-banco: &banco
+  DATABASE_URL: postgresql://jogae:${ENSAIO_DB_PASSWORD}@db:5432/jogae_ensaio?schema=public
+  DIRECT_URL: postgresql://jogae:${ENSAIO_DB_PASSWORD}@db:5432/jogae_ensaio?schema=public
+
+services:
+  db:
+    <<: *comum
+    container_name: jogae-ensaio-db
+    image: postgres:16.15-alpine
+    environment:
+      POSTGRES_USER: jogae
+      POSTGRES_PASSWORD: ${ENSAIO_DB_PASSWORD}
+      POSTGRES_DB: jogae_ensaio
+    tmpfs: [/var/lib/postgresql/data]
+    mem_limit: 512m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "jogae", "-d", "jogae_ensaio"]
+      interval: 3s
+      retries: 30
+
+  api:
+    <<: *comum
+    container_name: jogae-ensaio-api
+    build: { context: .., dockerfile: apps/backend/Dockerfile }
+    image: jogae-api:ensaio
+    environment:
+      <<: *banco
+      JWT_SECRET: ${ENSAIO_JWT_SECRET}
+      # Sem provedor de SMS: o código de login aparece na tela. Só dados fictícios.
+      OTP_EXPOSE_DEV_CODE: "true"
+      WEATHER_ENABLED: "false"
+    mem_limit: 384m
+    cpus: 0.5
+    depends_on: { db: { condition: service_healthy } }
+
+  web:
+    <<: *comum
+    container_name: jogae-ensaio-web
+    build: { context: .., dockerfile: apps/frontend/Dockerfile }
+    image: jogae-web:ensaio
+    environment:
+      API_INTERNAL_URL: http://api:3000
+    mem_limit: 128m
+    cpus: 0.25
+    depends_on: { api: { condition: service_healthy } }
+
+  proxy:
+    <<: *comum
+    container_name: jogae-ensaio-proxy
+    image: caddy:2.11.9-alpine
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    ports: ["127.0.0.1:8120:80"]
+    mem_limit: 64m
+    cpus: 0.25
+    depends_on: { web: { condition: service_healthy } }
+
+  # Dados de demonstração. Roda uma vez, a pedido (perfil "seed").
+  seed:
+    <<: *comum
+    profiles: [seed]
+    build: { context: .., dockerfile: apps/backend/Dockerfile, target: build }
+    image: jogae-seed:ensaio
+    working_dir: /app/apps/backend
+    command: ["npm", "run", "seed"]
+    environment:
+      <<: *banco
+      SEED_OWNER_PASSWORD: ${ENSAIO_SENHA_DONO}
+      SEED_STAFF_PASSWORD: ${ENSAIO_SENHA_EQUIPE}
+    mem_limit: 768m
+    cpus: 1
+    depends_on: { api: { condition: service_healthy } }

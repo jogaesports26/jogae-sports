@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { passwordStrength, weakPasswordReason } from '../src/lib/password.ts'
+import { passwordStrength, weakPasswordReason } from '../src/shared/lib/password.ts'
 
 test('weakPasswordReason segue as mesmas regras do servidor', () => {
   assert.match(weakPasswordReason('abc123') ?? '', /pelo menos 8/)

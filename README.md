@@ -78,7 +78,7 @@ Fluxo de jogador em desenvolvimento: sem provedor de SMS/WhatsApp, deixe `OTP_EX
 | `VITE_CNPJ` | não | CNPJ exibido no rodapé; sem ele a linha não aparece |
 | `VITE_SHOW_STATS` | não | `true` mostra na landing os números reais (estabelecimentos, quadras, reservas); deixe desligado enquanto houver dado de demonstração no banco de produção |
 
-**Tema por lojinha:** o dono personaliza cores, logo e capa em *Configurações > Aparência*; o backend deriva a escala (OKLCH, contraste AA) e a lojinha aplica em `/:slug/**`. Depoimentos reais da landing entram em `apps/frontend/src/content/testimonials.ts` (vazio = seção oculta). Testes: `npm test` e `npm run test:e2e` em `apps/frontend` (o e2e é visual, com a API mockada); `node scripts/gen-theme-fixtures.mjs` regenera as cores de referência dos presets, e `CAPTURE=1 npx playwright test e2e/capture-landing.spec.ts` regenera as imagens da landing.
+**Tema por lojinha:** o dono personaliza cores, logo e capa em *Configurações > Aparência*; o backend deriva a escala (OKLCH, contraste AA) e a lojinha aplica em `/:slug/**`. Depoimentos reais da landing entram em `apps/frontend/src/features/landing/testimonials.ts` (vazio = seção oculta). Testes: `npm test` e `npm run test:e2e` em `apps/frontend` (o e2e é visual, com a API mockada); `node scripts/gen-theme-fixtures.mjs` regenera as cores de referência dos presets, e `CAPTURE=1 npx playwright test e2e/capture-landing.spec.ts` regenera as imagens da landing.
 
 ## Stack
 

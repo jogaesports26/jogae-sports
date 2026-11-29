@@ -3,10 +3,11 @@ import {
   PrismaClient,
   ReservationStatus,
   Role,
-  StaffPermission,
 } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
+import { StaffPermission, roleFromPermission } from '../src/modules/tenancy/staff/staff-permission';
+import { ensureCustomer } from '../src/modules/customers/customer-record';
 
 const prisma = new PrismaClient();
 
@@ -343,19 +344,18 @@ function nextPlayer(playersByPhone: Map<string, { id: string; phone: string }>):
   return playersByPhone.get(seed.phone)!;
 }
 
-async function wipeOwnerData(ownerId: string): Promise<void> {
-  const courts = await prisma.court.findMany({ where: { ownerId }, select: { id: true } });
-  const courtIds = courts.map((c) => c.id);
-
-  if (courtIds.length > 0) {
-    await prisma.review.deleteMany({ where: { courtId: { in: courtIds } } });
-    await prisma.reservation.deleteMany({ where: { courtId: { in: courtIds } } });
-  }
-  await prisma.court.deleteMany({ where: { ownerId } });
-  await prisma.instructor.deleteMany({ where: { ownerId } });
-  await prisma.coupon.deleteMany({ where: { ownerId } });
-  await prisma.equipment.deleteMany({ where: { ownerId } });
-  await prisma.staffMember.deleteMany({ where: { ownerId } });
+async function wipeTenantData(organizationId: string): Promise<void> {
+  await prisma.review.deleteMany({ where: { court: { organizationId } } });
+  await prisma.reservation.deleteMany({ where: { organizationId } });
+  await prisma.court.deleteMany({ where: { organizationId } });
+  await prisma.instructor.deleteMany({ where: { organizationId } });
+  await prisma.customer.deleteMany({ where: { organizationId } });
+  await prisma.coupon.deleteMany({ where: { organizationId } });
+  await prisma.equipment.deleteMany({ where: { organizationId } });
+  // Equipe: apaga as pessoas ligadas a esta organização (o vínculo cai junto).
+  await prisma.user.deleteMany({
+    where: { role: Role.STAFF, memberships: { some: { organizationId } } },
+  });
 }
 
 async function seedPlayers(): Promise<Map<string, { id: string; phone: string }>> {
@@ -363,15 +363,28 @@ async function seedPlayers(): Promise<Map<string, { id: string; phone: string }>
   for (const p of PLAYERS) {
     const player = await prisma.player.upsert({
       where: { phone: p.phone },
-      update: { name: p.name, birthDate: p.birthDate },
-      create: { phone: p.phone, name: p.name, birthDate: p.birthDate, phoneVerifiedAt: now },
+      update: { name: p.name },
+      create: { phone: p.phone, name: p.name, phoneVerifiedAt: now },
     });
     map.set(p.phone, { id: player.id, phone: player.phone });
   }
   return map;
 }
 
+/** Ficha do cliente nesta arena; para os jogadores de exemplo, com a data de nascimento. */
+async function customerFor(organizationId: string, phone: string, name: string, playerId?: string) {
+  const id = await ensureCustomer(prisma, { organizationId, phone, name, playerId });
+  const birthDate = PLAYERS.find((p) => p.phone === phone)?.birthDate;
+  if (birthDate) await prisma.customer.update({ where: { id }, data: { birthDate } });
+  return id;
+}
+
+function playerName(phone: string): string {
+  return PLAYERS.find((p) => p.phone === phone)!.name;
+}
+
 async function createReservationsForCourt(
+  organizationId: string,
   courtId: string,
   pricePerHour: number,
   playersByPhone: Map<string, { id: string; phone: string }>,
@@ -419,8 +432,14 @@ async function createReservationsForCourt(
 
     const priceSnapshot = pricePerHour - (discountAmount ?? 0);
 
+    const customerId = player
+      ? await customerFor(organizationId, player.phone, playerName(player.phone), player.id)
+      : await customerFor(organizationId, '11999990000', 'Convidado da Casa');
+
     const reservation = await prisma.reservation.create({
       data: {
+        customerId,
+        organizationId,
         courtId,
         playerId: player?.id,
         guestName: useGuest ? 'Convidado da Casa' : undefined,
@@ -444,6 +463,7 @@ async function createReservationsForCourt(
       const item = equipmentList[i % equipmentList.length];
       await prisma.reservationEquipment.create({
         data: {
+          organizationId,
           reservationId: reservation.id,
           equipmentId: item.id,
           name: item.name,
@@ -481,6 +501,8 @@ async function createReservationsForCourt(
       const startsAt = dateAt(offset, 17);
       await prisma.reservation.create({
         data: {
+          customerId: await customerFor(organizationId, player.phone, playerName(player.phone), player.id),
+          organizationId,
           courtId,
           playerId: player.id,
           startsAt,
@@ -497,44 +519,44 @@ async function createReservationsForCourt(
 
 async function seedEstablishment(spec: EstablishmentSeed, playersByPhone: Map<string, { id: string; phone: string }>) {
   const passwordHash = await hash(OWNER_PASSWORD);
+  const account = { name: spec.ownerName, password: passwordHash, role: Role.COURT_OWNER };
   const owner = await prisma.user.upsert({
     where: { email: spec.email },
-    update: {
-      name: spec.ownerName,
-      password: passwordHash,
-      role: Role.COURT_OWNER,
-      establishmentName: spec.establishmentName,
-      establishmentPhone: spec.phone,
-      establishmentAddress: spec.address,
-      establishmentSlug: spec.slug,
-      coverPhotoUrl: spec.coverPhotoUrl,
-      monthlyRevenueGoal: spec.revenueGoal,
-    },
-    create: {
-      name: spec.ownerName,
-      email: spec.email,
-      password: passwordHash,
-      role: Role.COURT_OWNER,
-      establishmentName: spec.establishmentName,
-      establishmentPhone: spec.phone,
-      establishmentAddress: spec.address,
-      establishmentSlug: spec.slug,
-      coverPhotoUrl: spec.coverPhotoUrl,
-      monthlyRevenueGoal: spec.revenueGoal,
-    },
+    update: account,
+    create: { ...account, email: spec.email },
   });
 
-  await wipeOwnerData(owner.id);
+  const link = await prisma.membership.findFirst({ where: { userId: owner.id, role: 'OWNER' } });
+  const organization = link
+    ? await prisma.organization.update({ where: { id: link.organizationId }, data: { name: spec.establishmentName } })
+    : await prisma.organization.create({
+        data: { name: spec.establishmentName, memberships: { create: { userId: owner.id, role: 'OWNER' } } },
+      });
+  const profile = {
+    name: spec.establishmentName,
+    phone: spec.phone,
+    address: spec.address,
+    slug: spec.slug,
+    coverPhotoUrl: spec.coverPhotoUrl,
+    monthlyRevenueGoal: spec.revenueGoal,
+  };
+  const current = await prisma.establishment.findFirst({ where: { organizationId: organization.id } });
+  const establishment = current
+    ? await prisma.establishment.update({ where: { id: current.id }, data: profile })
+    : await prisma.establishment.create({ data: { ...profile, organizationId: organization.id } });
+  const unit = { organizationId: organization.id, establishmentId: establishment.id };
+
+  await wipeTenantData(organization.id);
 
   const instructors = await Promise.all(
-    spec.instructors.map((i) => prisma.instructor.create({ data: { ownerId: owner.id, name: i.name, phone: i.phone } })),
+    spec.instructors.map((i) => prisma.instructor.create({ data: { ...unit, name: i.name, phone: i.phone } })),
   );
 
   const coupons = await Promise.all(
     spec.coupons.map((c) =>
       prisma.coupon.create({
         data: {
-          ownerId: owner.id,
+          organizationId: organization.id,
           code: c.code,
           discountType: c.discountType,
           discountValue: c.discountValue,
@@ -549,13 +571,19 @@ async function seedEstablishment(spec: EstablishmentSeed, playersByPhone: Map<st
   const activeCoupons = coupons.filter((c) => c.active && (!c.validUntil || c.validUntil > now));
 
   const equipmentList = await Promise.all(
-    spec.equipment.map((e) => prisma.equipment.create({ data: { ownerId: owner.id, name: e.name, pricePerUnit: e.pricePerUnit } })),
+    spec.equipment.map((e) => prisma.equipment.create({ data: { ...unit, name: e.name, pricePerUnit: e.pricePerUnit } })),
   );
 
   await Promise.all(
     spec.staff.map((s) =>
       hash(STAFF_PASSWORD).then((pw) =>
-        prisma.staffMember.create({ data: { ownerId: owner.id, name: s.name, email: s.email, password: pw, permission: s.permission } }),
+        prisma.membership.create({
+          data: {
+            organization: { connect: { id: organization.id } },
+            role: roleFromPermission(s.permission),
+            user: { create: { name: s.name, email: s.email, password: pw, role: Role.STAFF } },
+          },
+        }),
       ),
     ),
   );
@@ -569,7 +597,7 @@ async function seedEstablishment(spec: EstablishmentSeed, playersByPhone: Map<st
 
     const court = await prisma.court.create({
       data: {
-        ownerId: owner.id,
+        ...unit,
         name: c.name,
         sport: c.sport,
         surfaceType: c.surfaceType,
@@ -621,6 +649,7 @@ async function seedEstablishment(spec: EstablishmentSeed, playersByPhone: Map<st
     });
 
     await createReservationsForCourt(
+      organization.id,
       court.id,
       weekdayPrice,
       playersByPhone,

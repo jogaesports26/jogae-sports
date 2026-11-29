@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildCourtChange, describeCurrent, formatMoney, sameRules } from '../src/lib/priceSummary.ts'
+import { buildCourtChange, describeCurrent, formatMoney, sameRules } from '../src/features/courts/priceSummary.ts'
 
-import type { RuleLike } from '../src/lib/priceSummary.ts'
+import type { RuleLike } from '../src/features/courts/priceSummary.ts'
 
 /** Dia e noite iguais todos os dias: 06-18 a `day`, 18-23 a `night`. */
 function simple(day: number | string, night: number | string): RuleLike[] {

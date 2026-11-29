@@ -4,8 +4,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
-import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
-import { resolveCorsOrigins, resolveTrustProxy } from './config/env';
+import { PrismaExceptionFilter } from './shared/http/prisma-exception.filter';
+import { resolveCorsOrigins, resolveTrustProxy } from './shared/config/env';
 
 const IMAGE_ROUTES = /^\/(courts|auth\/me)(\/|$)/;
 

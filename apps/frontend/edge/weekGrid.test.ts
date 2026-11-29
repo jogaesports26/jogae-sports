@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isSlotInPast, slotStartsAt, startsNotInPast } from '../src/lib/slotTime.ts'
+import { isSlotInPast, slotStartsAt, startsNotInPast } from '../src/features/agenda/slotTime.ts'
 
 const tuesday = new Date(2026, 9, 13) // 13/10/2026
 const wednesday = new Date(2026, 9, 14)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fillDailySeries, niceMax, percentChange, previousRange } from '../src/lib/chartMath.ts'
+import { fillDailySeries, niceMax, percentChange, previousRange } from '../src/features/reports/chartMath.ts'
 
 test('fillDailySeries completa os dias sem faturamento com zero', () => {
   const result = fillDailySeries('2026-10-01', '2026-10-04', [{ date: '2026-10-02', revenue: 80 }])

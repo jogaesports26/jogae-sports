@@ -15,42 +15,23 @@ model User {
   password          String
   role              Role      @default(PLAYER)
   /// Tokens emitidos antes deste instante deixam de valer.
-  passwordChangedAt DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  passwordChangedAt DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
 
-  establishmentName    String?
-  establishmentPhone   String?
-  establishmentAddress String?
-  establishmentSlug    String?  @unique
-  monthlyRevenueGoal   Decimal? @db.Decimal(10, 2)
-  aboutDescription     String?
-  coverPhotoUrl        String?
-  amenities            String[] @default([])
-  theme                Json?
-
-  courts              Court[]
   passwordResetTokens PasswordResetToken[]
-  instructors         Instructor[]
-  coupons             Coupon[]
-  equipment           Equipment[]
-  staffMembers        StaffMember[]
 
-  /// Modelo multi-cliente (docs/multi-cliente), mantido por gatilhos a partir deste registro.
-  legacyOrganization  Organization?  @relation("OrganizationLegacyOwner")
-  legacyEstablishment Establishment? @relation("EstablishmentLegacyOwner")
-  memberships         Membership[]
+  memberships Membership[]
 }
 
 enum Role {
   PLAYER
   COURT_OWNER
+  STAFF
 }
 
 model Court {
   id                 String   @id @default(uuid())
-  ownerId            String
-  owner              User     @relation(fields: [ownerId], references: [id])
   name               String
   sport              String
   surfaceType        String
@@ -61,8 +42,8 @@ model Court {
   maxBookingMinutes  Int?
   slotStepMinutes    Int      @default(60)
   bookingStepMinutes Int      @default(30)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
 
   priceRules                 PriceRule[]
   reservations               Reservation[]
@@ -73,12 +54,12 @@ model Court {
   /// Equipamentos que se limitam a esta quadra (equipamento sem nenhuma quadra vale para todas).
   equipment                  Equipment[]                 @relation("EquipmentCourts")
 
-  /// Preenchidos pelo banco a partir de ownerId durante a transição.
-  organizationId  String?
-  establishmentId String?
-  establishment   Establishment? @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  organizationId  String
+  establishmentId String
+  establishment   Establishment @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
-  @@index([ownerId])
+  /// Alvo das chaves compostas: o banco recusa ligar registros de clientes diferentes.
+  @@unique([id, organizationId])
   @@index([establishmentId])
   @@index([organizationId])
 }
@@ -91,8 +72,8 @@ model PriceRule {
   startMinute  Int
   endMinute    Int
   pricePerHour Decimal  @db.Decimal(10, 2)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([courtId, dayOfWeek])
 }
@@ -106,29 +87,36 @@ enum ReservationStatus {
 
 model Reservation {
   id             String            @id @default(uuid())
+  /// Mesmo cliente da quadra, do cupom e do instrutor (chaves compostas).
+  organizationId String
   courtId        String
-  court          Court             @relation(fields: [courtId], references: [id])
+  court          Court             @relation(fields: [courtId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Restrict)
+  /// Ficha do cliente nesta organização (nula só se a reserva não tiver telefone).
+  customerId     String?
+  customer       Customer?         @relation(fields: [customerId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Restrict)
   playerId       String?
   player         Player?           @relation(fields: [playerId], references: [id])
   guestName      String?
   guestPhone     String?
-  startsAt       DateTime
-  endsAt         DateTime
+  startsAt       DateTime          @db.Timestamptz(3)
+  endsAt         DateTime          @db.Timestamptz(3)
   status         ReservationStatus @default(CONFIRMED)
   priceSnapshot  Decimal           @db.Decimal(10, 2)
-  cancelledAt    DateTime?
-  reminderSentAt DateTime?
+  cancelledAt    DateTime?         @db.Timestamptz(3)
+  reminderSentAt DateTime?         @db.Timestamptz(3)
   instructorId   String?
-  instructor     Instructor?       @relation(fields: [instructorId], references: [id])
+  instructor     Instructor?       @relation(fields: [instructorId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Restrict)
   couponId       String?
-  coupon         Coupon?           @relation(fields: [couponId], references: [id])
+  coupon         Coupon?           @relation(fields: [couponId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Restrict)
   discountAmount Decimal?          @db.Decimal(10, 2)
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
 
   review         Review?
   equipmentItems ReservationEquipment[]
 
+  @@unique([id, organizationId])
+  @@index([customerId])
   @@index([courtId, startsAt, endsAt])
   @@index([playerId])
   @@index([couponId])
@@ -141,10 +129,10 @@ model Waitlist {
   court      Court     @relation(fields: [courtId], references: [id], onDelete: Cascade)
   name       String
   phone      String
-  startsAt   DateTime
-  endsAt     DateTime
-  notifiedAt DateTime?
-  createdAt  DateTime  @default(now())
+  startsAt   DateTime  @db.Timestamptz(3)
+  endsAt     DateTime  @db.Timestamptz(3)
+  notifiedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([courtId, startsAt, endsAt])
 }
@@ -153,13 +141,13 @@ model Player {
   id              String    @id @default(uuid())
   phone           String    @unique
   name            String?
-  birthDate       DateTime? @db.Date
-  phoneVerifiedAt DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  phoneVerifiedAt DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
 
   reservations Reservation[]
   reviews      Review[]
+  customers    Customer[]
 }
 
 model Review {
@@ -173,8 +161,8 @@ model Review {
   rating         Int
   comment        String?
   ownerReply     String?
-  ownerRepliedAt DateTime?
-  createdAt      DateTime    @default(now())
+  ownerRepliedAt DateTime?   @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
 
   @@index([courtId])
 }
@@ -184,9 +172,9 @@ model PasswordResetToken {
   userId    String
   user      User      @relation(fields: [userId], references: [id])
   tokenHash String
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([userId])
   @@index([tokenHash])
@@ -196,9 +184,9 @@ model OtpCode {
   id         String    @id @default(uuid())
   phone      String
   code       String
-  expiresAt  DateTime
-  consumedAt DateTime?
-  createdAt  DateTime  @default(now())
+  expiresAt  DateTime  @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([phone])
 }
@@ -207,12 +195,12 @@ model MaintenanceBlock {
   id          String    @id @default(uuid())
   courtId     String
   court       Court     @relation(fields: [courtId], references: [id], onDelete: Cascade)
-  startsAt    DateTime
-  endsAt      DateTime
+  startsAt    DateTime  @db.Timestamptz(3)
+  endsAt      DateTime  @db.Timestamptz(3)
   reason      String?
   cost        Decimal?  @db.Decimal(10, 2)
-  completedAt DateTime?
-  createdAt   DateTime  @default(now())
+  completedAt DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([courtId, startsAt, endsAt])
 }
@@ -225,28 +213,26 @@ model RecurringMaintenanceBlock {
   startMinute Int
   endMinute   Int
   reason      String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([courtId, dayOfWeek])
 }
 
 model Instructor {
   id        String   @id @default(uuid())
-  ownerId   String
-  owner     User     @relation(fields: [ownerId], references: [id])
   name      String
   phone     String?
   active    Boolean  @default(true)
-  createdAt DateTime @default(now())
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   reservations Reservation[]
 
-  /// Preenchidos pelo banco a partir de ownerId durante a transição.
-  organizationId  String?
-  establishmentId String?
-  establishment   Establishment? @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  organizationId  String
+  establishmentId String
+  establishment   Establishment @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
-  @@index([ownerId])
+  /// Alvo das chaves compostas: o banco recusa ligar registros de clientes diferentes.
+  @@unique([id, organizationId])
   @@index([establishmentId])
   @@index([organizationId])
 }
@@ -258,111 +244,82 @@ enum CouponDiscountType {
 
 model Coupon {
   id            String             @id @default(uuid())
-  ownerId       String
-  owner         User               @relation(fields: [ownerId], references: [id])
   code          String
   discountType  CouponDiscountType
   discountValue Decimal            @db.Decimal(10, 2)
-  validFrom     DateTime?
-  validUntil    DateTime?
+  validFrom     DateTime?          @db.Timestamptz(3)
+  validUntil    DateTime?          @db.Timestamptz(3)
   usageLimit    Int?
   usageCount    Int                @default(0)
   active        Boolean            @default(true)
-  createdAt     DateTime           @default(now())
+  createdAt     DateTime           @default(now()) @db.Timestamptz(3)
 
   reservations Reservation[]
 
-  /// Preenchido pelo banco a partir de ownerId durante a transição.
-  organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
-  @@unique([ownerId, code])
-  @@index([ownerId])
-  @@index([organizationId])
+  @@unique([organizationId, code])
+  @@unique([id, organizationId])
 }
 
 model Equipment {
   id           String   @id @default(uuid())
-  ownerId      String
-  owner        User     @relation(fields: [ownerId], references: [id])
   name         String
   pricePerUnit Decimal  @db.Decimal(10, 2)
   active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
   reservationItems ReservationEquipment[]
   /// Vazio = disponível em todas as quadras do dono; preenchido = só nessas quadras.
   courts           Court[]                @relation("EquipmentCourts")
 
-  /// Preenchidos pelo banco a partir de ownerId durante a transição.
-  organizationId  String?
-  establishmentId String?
-  establishment   Establishment? @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  organizationId  String
+  establishmentId String
+  establishment   Establishment @relation(fields: [establishmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
-  @@index([ownerId])
+  /// Alvo das chaves compostas: o banco recusa ligar registros de clientes diferentes.
+  @@unique([id, organizationId])
   @@index([establishmentId])
   @@index([organizationId])
 }
 
 model ReservationEquipment {
-  id            String      @id @default(uuid())
-  reservationId String
-  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  equipmentId   String
-  equipment     Equipment   @relation(fields: [equipmentId], references: [id])
-  name          String
-  unitPrice     Decimal     @db.Decimal(10, 2)
-  quantity      Int
-  createdAt     DateTime    @default(now())
+  id             String      @id @default(uuid())
+  organizationId String
+  reservationId  String
+  reservation    Reservation @relation(fields: [reservationId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Restrict)
+  equipmentId    String
+  equipment      Equipment   @relation(fields: [equipmentId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Restrict)
+  name           String
+  unitPrice      Decimal     @db.Decimal(10, 2)
+  quantity       Int
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
 
   @@index([reservationId])
   @@index([equipmentId])
 }
 
-enum StaffPermission {
-  MANAGE_RESERVATIONS
-  VIEW_ONLY
-}
-
-model StaffMember {
-  id                String          @id @default(uuid())
-  ownerId           String
-  owner             User            @relation(fields: [ownerId], references: [id])
-  name              String
-  email             String          @unique
-  password          String
-  permission        StaffPermission @default(MANAGE_RESERVATIONS)
-  active            Boolean         @default(true)
-  /// Tokens emitidos antes deste instante deixam de valer.
-  passwordChangedAt DateTime?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-
-  @@index([ownerId])
-}
-
 /// Quem contrata o Jogaê. Ver docs/multi-cliente/02-arquitetura-alvo.md.
 model Organization {
-  id            String   @id @default(uuid())
-  name          String
-  /// Conta de dono que originou a organização; sai na etapa 6.
-  legacyOwnerId String?  @unique
-  legacyOwner   User?    @relation("OrganizationLegacyOwner", fields: [legacyOwnerId], references: [id], onDelete: Cascade)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @default(now()) @updatedAt
+  id        String   @id @default(uuid())
+  name      String
+  /// Suspensa: o painel só consulta e a lojinha não aceita reservas. Nada é apagado.
+  status         OrganizationStatus @default(ACTIVE)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   establishments Establishment[]
   memberships    Membership[]
   coupons        Coupon[]
+  customers      Customer[]
 }
 
-/// Unidade com endereço e lojinha. Até a etapa 3, a fonte da verdade continua sendo o User.
+/// Unidade com endereço e lojinha.
 model Establishment {
   id                 String       @id @default(uuid())
   organizationId     String
   organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  legacyOwnerId      String?      @unique
-  legacyOwner        User?        @relation("EstablishmentLegacyOwner", fields: [legacyOwnerId], references: [id], onDelete: Cascade)
   slug               String?      @unique
   name               String?
   phone              String?
@@ -373,8 +330,8 @@ model Establishment {
   amenities          String[]     @default([])
   theme              Json?
   monthlyRevenueGoal Decimal?     @db.Decimal(10, 2)
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @default(now()) @updatedAt
+  createdAt          DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
 
   courts      Court[]
   instructors Instructor[]
@@ -400,9 +357,53 @@ model Membership {
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   role           MembershipRole
   active         Boolean        @default(true)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @default(now()) @updatedAt
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@unique([userId, organizationId])
   @@index([organizationId])
+}
+
+/// Ficha de um cliente numa organização: cada arena tem a sua e não vê a das outras.
+model Customer {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// Só dígitos.
+  phone          String
+  name           String?
+  birthDate      DateTime?    @db.Date
+  /// Anotações da arena (só quem gerencia vê).
+  notes          String?
+  /// Jogador que entrou com este telefone, se algum.
+  playerId       String?
+  player         Player?      @relation(fields: [playerId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+
+  reservations Reservation[]
+
+  @@unique([organizationId, phone])
+  @@unique([id, organizationId])
+  @@index([playerId])
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+/// Quem fez o quê. Somente inserção (gatilho no banco); sem chave estrangeira para sobreviver ao resto.
+model AuditLog {
+  id             String   @id @default(uuid())
+  organizationId String?
+  /// USER (proprietário ou equipe), PLAYER ou SYSTEM (comando no servidor).
+  actorType      String
+  actorId        String?
+  action         String
+  entityId       String?
+  metadata       Json?
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([organizationId, createdAt])
 }

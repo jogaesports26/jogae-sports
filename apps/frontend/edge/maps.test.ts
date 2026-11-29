@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { directionsUrl } from '../src/lib/maps.ts'
+import { directionsUrl } from '../src/shared/lib/maps.ts'
 
 test('directionsUrl monta a rota do Google Maps com o endereço codificado', () => {
   assert.equal(

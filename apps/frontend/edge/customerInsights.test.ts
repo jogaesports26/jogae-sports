@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { averageTicket, customerInsights, whatsappLink } from '../src/lib/customerInsights.ts'
+import { averageTicket, customerInsights, whatsappLink } from '../src/features/customers/customerInsights.ts'
 
 const r = (startsAt: string, status: 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW', court: string) => ({
   startsAt,

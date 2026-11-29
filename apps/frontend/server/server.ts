@@ -21,7 +21,7 @@ const TIMEOUT_MS = 2500
 const THEME_TTL_MS = 30_000
 const THEME_CACHE_MAX = 500
 
-// Manter em sync com App.tsx e backend/src/common/reserved-slugs.ts.
+// Manter em sync com src/app/App.tsx e backend/src/modules/storefront/reserved-slugs.ts.
 const RESERVED = new Set([
   'login', 'cadastro', 'esqueci-senha', 'redefinir-senha', 'painel',
   'minhas-reservas', 'termos', 'privacidade', 'api', 'assets', 'admin', 'plataforma', 'health', 'healthz',

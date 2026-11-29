@@ -1,0 +1,14 @@
+# Como em produção: /api vai para a API (sem o prefixo); o resto, para o site.
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	handle_path /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}

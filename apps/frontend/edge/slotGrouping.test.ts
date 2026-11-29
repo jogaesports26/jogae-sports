@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { groupFullHours } from '../src/lib/slotGrouping.ts'
+import { groupFullHours } from '../src/features/agenda/slotGrouping.ts'
 
 const at = (...mins: number[]) => mins.map((startMinute) => ({ startMinute }))
 const HALF_HOURS = at(360, 390, 420, 450, 480) // 06:00 06:30 07:00 07:30 08:00

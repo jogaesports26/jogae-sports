@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { describeOpeningHours } from '../src/lib/openingHours.ts'
+import { describeOpeningHours } from '../src/shared/lib/openingHours.ts'
 
-import type { HoursRule } from '../src/lib/openingHours.ts'
+import type { HoursRule } from '../src/shared/lib/openingHours.ts'
 
 const rule = (dayOfWeek: number, startMinute: number, endMinute: number): HoursRule => ({ dayOfWeek, startMinute, endMinute })
 
