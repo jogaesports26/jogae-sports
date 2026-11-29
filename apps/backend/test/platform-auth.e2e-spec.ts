@@ -194,7 +194,9 @@ describe('acesso à plataforma', () => {
 
     it('registra entradas, falhas e bloqueios, sem senha nem código', async () => {
       await owner.auditLog
-        .findMany({ where: { actorType: 'PLATFORM' } })
+        .findMany({
+          where: { actorType: 'PLATFORM', action: { startsWith: 'platform.' } },
+        })
         .then((rows) => {
           const actions = new Set(rows.map((r) => r.action));
           expect(actions).toEqual(

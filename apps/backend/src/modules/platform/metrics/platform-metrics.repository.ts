@@ -25,6 +25,24 @@ export interface OrganizationRow {
   ownerEmail: string | null;
 }
 
+export interface OrganizationStructure {
+  units: {
+    name: string | null;
+    slug: string | null;
+    courts: { name: string; sport: string; active: boolean; priced: boolean }[];
+  }[];
+  team: Record<string, number>;
+}
+
+export interface HistoryEntry {
+  action: string;
+  at: Date;
+  /** Papel de quem fez, ou PLATFORM e SYSTEM (comando no servidor). */
+  actor: string;
+  /** Só em suspensão e reativação. */
+  reason: string | null;
+}
+
 /** Só chama as funções do banco: a plataforma não consulta tabela de arena. */
 @Injectable()
 export class PlatformMetricsRepository {
@@ -52,6 +70,22 @@ export class PlatformMetricsRepository {
     return asPlatform(
       () => this.prisma.$queryRaw<{ week: string; reservations: number }[]>`
         SELECT * FROM platform_weekly(${from}::timestamptz, ${to}::timestamptz, ${includeDemo})`,
+    );
+  }
+
+  /** `null` quando a organização não existe. */
+  async structure(id: string): Promise<OrganizationStructure | null> {
+    const [row] = await asPlatform(
+      () => this.prisma.$queryRaw<{ data: OrganizationStructure | null }[]>`
+        SELECT platform_organization(${id}) AS "data"`,
+    );
+    return row?.data ?? null;
+  }
+
+  history(id: string, limit: number) {
+    return asPlatform(
+      () => this.prisma.$queryRaw<HistoryEntry[]>`
+        SELECT * FROM platform_history(${id}, ${limit}::int)`,
     );
   }
 }

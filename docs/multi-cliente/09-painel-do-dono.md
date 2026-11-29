@@ -1,6 +1,6 @@
 # 9. Painel do Dono: plano da fase 1
 
-Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Etapas 1 (acesso) e 2 (números) prontas na branch**, não publicadas; ainda não há tela. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
+Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Etapas 1 (acesso), 2 (números) e 3 (ações) prontas na branch**, não publicadas; ainda não há tela. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
 
 ## 9.1 O que entra
 
@@ -36,9 +36,10 @@ A área da plataforma não lê tabela de arena: com o [isolamento no banco](08-i
 | `platform_organizations(...)` | uma linha por organização: nome, link, situação, contagens, valores, última reserva, nome e e-mail do proprietário | pronta |
 | `platform_players(...)` | quantos jogadores no período e quantos são novos | pronta |
 | `platform_weekly(...)` | reservas por semana | pronta |
-| `platform_organization(id)` | unidade, quadras (nome, esporte, tem preço) e quantas pessoas por papel | etapa 3 |
+| `platform_organization(id)` | unidades, quadras (nome, esporte, ativa, tem preço) e quantas pessoas ativas por papel | pronta |
+| `platform_history(id, limite)` | ação, data e papel de quem fez; o motivo, só em suspensão e reativação. Nada sobre reservas | pronta |
 
-Nenhuma devolve reserva, cliente final, telefone de jogador ou anotação. Suspender e reativar usarão o escopo só daquela organização.
+Nenhuma devolve reserva, cliente final, telefone de jogador ou anotação. Suspender e reativar usam o escopo só daquela organização, e a mudança e o registro são gravados juntos.
 
 Limite: as funções protegem contra consulta errada, não contra quem execute código dentro da API.
 
@@ -50,8 +51,8 @@ Limite: as funções protegem contra consulta errada, não contra quem execute c
 | `GET /platform/me` | todas |
 | `GET /platform/overview?dias=30\|90\|365` | `/plataforma/visao-geral` |
 | `GET /platform/organizations?situacao=&q=&pagina=` | `/plataforma/clientes` |
-| `GET /platform/organizations/:id` e `/history` | `/plataforma/clientes/:id` |
-| `POST /platform/organizations/:id/suspend` e `/activate` | ficha do cliente |
+| `GET /platform/organizations/:id?dias=` e `/history` | `/plataforma/clientes/:id` |
+| `POST /platform/organizations/:id/suspend` e `/activate`, com `reason` | ficha do cliente |
 
 No front, `features/platform/`, carregado só quando alguém abre `/plataforma` (o jogador não baixa esse código), com `noindex`. Os links `plataforma` e `admin` já estão reservados.
 
@@ -78,7 +79,7 @@ Cada etapa termina com testes e um commit local.
 |---|---|---|
 | 1. Acesso ✔ | tabela, comando, login em dois passos, proteção das rotas | testes: senha e código errados, bloqueio, código repetido, sessão expirada ou desativada; token de arena recusado na plataforma e o contrário |
 | 2. Números ✔ | funções do banco, visão geral e lista | números conferidos com dados montados no teste; sem escopo, consulta direta na plataforma volta vazia; nenhuma resposta contém telefone ou nome de cliente final |
-| 3. Ações | ficha, histórico, suspender e reativar | arena suspensa deixa de aceitar reserva e volta ao reativar; motivo registrado |
+| 3. Ações ✔ | ficha, histórico, suspender e reativar | arena suspensa deixa de aceitar reserva e volta ao reativar; motivo registrado |
 | 4. Telas | login, visão geral, clientes e ficha, como no desenho | fluxo completo em navegador, em 375, 768 e 1280 px, com teclado |
 | 5. Ensaio | ambiente de teste e cópia do backup | migração sobre a cópia sem perda; restauração em servidor novo |
 

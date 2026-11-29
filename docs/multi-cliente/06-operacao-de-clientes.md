@@ -16,6 +16,8 @@ docker exec jogae-api node dist/cli/organization.js demo <link> on|off
 
 `demo on` marca uma conta de demonstração, que deixa de entrar nos números do [Painel do Dono](09-painel-do-dono.md). O seed já cria as contas dele marcadas.
 
+Depois da publicação do [Painel do Dono](09-painel-do-dono.md), suspender e reativar também poderão ser feitos por ele, com o mesmo efeito.
+
 ## Efeito da suspensão
 
 | Quem | Continua | Fica bloqueado |
