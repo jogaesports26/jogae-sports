@@ -130,7 +130,8 @@
  * o item ativo do menu e a seleção são azul (--brand-primary). Contrastes conferidos (AA): texto 14,1:1,
  * secundário 7,4:1, mudo 5,5:1, azul-texto 7,0:1 sobre o card.
  */
-.painel[data-scheme='dark'] {
+.painel[data-scheme='dark'],
+.plataforma {
   color-scheme: dark;
   --color-background: #061626;
   --color-surface: #0c2036;

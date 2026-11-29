@@ -101,6 +101,16 @@ describe('server do frontend', () => {
     assert.match(await response.text(), /id="root"/)
   })
 
+  it('deixa a área do administrador fora dos buscadores e sem cache', async () => {
+    for (const path of ['/plataforma', '/plataforma/clientes/abc']) {
+      const response = await fetch(`${base}${path}`)
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow')
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      assert.match(response.headers.get('content-security-policy') ?? '', /frame-ancestors 'self'/)
+    }
+  })
+
   it('serve manifest e ícone da lojinha', async () => {
     const manifest = await fetch(`${base}/arena/manifest.webmanifest`)
     assert.equal(manifest.status, 200)

@@ -208,6 +208,12 @@ async function handle(method: string, rawUrl: string, shell: string): Promise<Re
 
   reply ??= { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }, body: shell }
 
+  // A área do administrador fica fora dos buscadores e sem cache.
+  if (slug === 'plataforma') {
+    reply.headers['x-robots-tag'] = 'noindex, nofollow'
+    reply.headers['cache-control'] = 'no-store'
+  }
+
   // O iframe do widget (/:slug/embed e /:slug/embed/:courtId) precisa poder ser incorporado em qualquer site.
   if (isStoreRoute && embed && parts.length <= 3 && (third === undefined || COURT_ID.test(third))) {
     reply.headers['content-security-policy'] = 'frame-ancestors *;'

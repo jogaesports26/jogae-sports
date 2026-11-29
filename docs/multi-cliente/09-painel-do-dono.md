@@ -1,6 +1,6 @@
 # 9. Painel do Dono: plano da fase 1
 
-Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Etapas 1 (acesso), 2 (números) e 3 (ações) prontas na branch**, não publicadas; ainda não há tela. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
+Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Etapas 1 (acesso), 2 (números), 3 (ações) e 4 (telas) prontas na branch** e no ambiente de teste, não publicadas. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
 
 ## 9.1 O que entra
 
@@ -80,7 +80,7 @@ Cada etapa termina com testes e um commit local.
 | 1. Acesso ✔ | tabela, comando, login em dois passos, proteção das rotas | testes: senha e código errados, bloqueio, código repetido, sessão expirada ou desativada; token de arena recusado na plataforma e o contrário |
 | 2. Números ✔ | funções do banco, visão geral e lista | números conferidos com dados montados no teste; sem escopo, consulta direta na plataforma volta vazia; nenhuma resposta contém telefone ou nome de cliente final |
 | 3. Ações ✔ | ficha, histórico, suspender e reativar | arena suspensa deixa de aceitar reserva e volta ao reativar; motivo registrado |
-| 4. Telas | login, visão geral, clientes e ficha, como no desenho | fluxo completo em navegador, em 375, 768 e 1280 px, com teclado |
+| 4. Telas ✔ | login, visão geral, clientes e ficha, como no desenho | fluxo completo em navegador, em 375, 768 e 1280 px, com teclado |
 | 5. Ensaio | ambiente de teste e cópia do backup | migração sobre a cópia sem perda; restauração em servidor novo |
 
 O teste de rotas do RLS passa a exigir que cada rota nova use a proteção da plataforma.
@@ -109,6 +109,20 @@ O administrador fica num escopo próprio do banco (`app.scope = 'platform'`): ne
 Conferido por `test/platform-auth.e2e-spec.ts`: dois passos, recusa com a mesma mensagem, código usado uma vez só (mesmo em chamadas simultâneas), bloqueio sem brecha para tentativas simultâneas, sessões vencidas, forjadas, encerradas ou desativadas, tokens de arena e plataforma recusados um no outro.
 
 **Limites:** quem souber o seu e-mail consegue bloquear a conta por 15 minutos errando a senha cinco vezes (o `reset` no servidor desbloqueia). As proteções do banco não valem contra quem execute código dentro da API. O autenticador precisa do relógio do celular certo.
+
+### As telas
+
+| Endereço | Tela |
+|---|---|
+| `/plataforma` | senha e depois o código |
+| `/plataforma/visao-geral` | indicadores, 12 semanas, pendências, caminho até a primeira reserva e arenas com mais reservas |
+| `/plataforma/clientes` | filtros por situação, busca e páginas |
+| `/plataforma/clientes/:id` | ficha, estrutura, equipe, histórico, suspender e reativar |
+| `/plataforma/senha` | trocar a senha |
+
+Código em `apps/frontend/src/features/platform/`, baixado só por quem abre `/plataforma`. A sessão fica só na aba. O servidor do site responde essas páginas com `noindex` e sem cache. O menu mostra só o que existe: Análises, Configurações e Estrutura do desenho ficam para depois.
+
+Conferido em 29/11/2026 num navegador, contra o ambiente de teste: o fluxo completo (entrar pelo teclado, senha e código errados, visão geral, busca, filtro, suspender, reativar, trocar a senha e sair) e, em 375, 768 e 1280 px, ausência de rolagem lateral, um título por página, alvos de 24 px ou mais e contraste AA.
 
 ## 9.8 Publicação
 

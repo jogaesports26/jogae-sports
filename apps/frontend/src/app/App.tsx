@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import LandingPage from '../features/landing/LandingPage'
 import LoginPage from '../features/auth/LoginPage'
@@ -31,6 +32,9 @@ import LegalPage from '../features/legal/LegalPage'
 import WeekAgendaPage from '../features/agenda/WeekAgendaPage'
 import ToastHost from '../shared/components/ToastHost'
 
+// Só quem abre /plataforma baixa essas telas.
+const PlatformApp = lazy(() => import('../features/platform/PlatformApp'))
+
 function App() {
   return (
     <BrowserRouter>
@@ -43,6 +47,14 @@ function App() {
         <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
         <Route path="/termos" element={<LegalPage kind="termos" />} />
         <Route path="/privacidade" element={<LegalPage kind="privacidade" />} />
+        <Route
+          path="/plataforma/*"
+          element={
+            <Suspense fallback={null}>
+              <PlatformApp />
+            </Suspense>
+          }
+        />
         <Route path="/painel" element={<PainelLayout />}>
           <Route index element={<OverviewPage />} />
           <Route path="agenda" element={<Navigate to="/painel" replace />} />
