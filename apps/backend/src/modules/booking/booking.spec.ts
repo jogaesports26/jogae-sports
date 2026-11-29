@@ -7,6 +7,7 @@ import {
 import { MaintenanceService } from '../courts/maintenance.service';
 import { PublicCourtService } from '../courts/public-court.service';
 import { ReportsService } from '../reports/reports.service';
+import { AgendaRepository } from './data/agenda.repository';
 import { BookingRepository } from './data/booking.repository';
 import { AgendaService } from './usecases/agenda.service';
 import { OwnerBookingService } from './usecases/owner-booking.service';
@@ -29,11 +30,11 @@ function buildBooking(
   equipment: any,
 ) {
   const bookings = new BookingRepository(prisma);
+  const agenda = new AgendaRepository(prisma);
   const publicCourts = new PublicCourtService(prisma, reviews);
-  const rescheduling = new RescheduleService(prisma, bookings, coupons);
+  const rescheduling = new RescheduleService(bookings, coupons);
   const parts = [
     new OwnerBookingService(
-      prisma,
       courts,
       bookings,
       rescheduling,
@@ -44,16 +45,16 @@ function buildBooking(
       equipment,
     ),
     new PlayerBookingService(
-      prisma,
       publicCourts,
       bookings,
+      agenda,
       rescheduling,
       notifications,
       waitlist,
       coupons,
       equipment,
     ),
-    new AgendaService(prisma, courts, publicCourts),
+    new AgendaService(agenda, courts, publicCourts),
     new MaintenanceService(prisma, courts),
     new ReportsService(prisma),
     publicCourts,

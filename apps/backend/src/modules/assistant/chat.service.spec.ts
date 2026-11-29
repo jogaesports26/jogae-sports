@@ -1,4 +1,23 @@
+import { AgendaRepository } from '../booking/data/agenda.repository';
+import { AvailabilityService } from '../booking/usecases/availability.service';
 import { ChatService } from './chat.service';
+import { StoreContextService } from './context/store-context.service';
+import { AssistantToolsService } from './tools/assistant-tools.service';
+
+/** Monta o assistente como o Nest faria, com o banco e o clima de mentira. */
+function buildTools(prisma?: unknown, weather: unknown = { enabled: false }) {
+  return new AssistantToolsService(
+    new AvailabilityService(new AgendaRepository(prisma as never)),
+    weather as never,
+  );
+}
+
+function buildChat(prisma?: unknown) {
+  return new ChatService(
+    new StoreContextService(prisma as never),
+    buildTools(prisma),
+  );
+}
 
 describe('ChatService', () => {
   const originalKey = process.env.ANTHROPIC_API_KEY;
@@ -9,7 +28,7 @@ describe('ChatService', () => {
 
   it('degrada de forma previsível quando não há ANTHROPIC_API_KEY configurada', async () => {
     delete process.env.ANTHROPIC_API_KEY;
-    const service = new ChatService();
+    const service = buildChat();
 
     const result = await service.sendMessage({
       message: 'Como reservo uma quadra?',
@@ -22,7 +41,7 @@ describe('ChatService', () => {
   it('corta no teto diário por IP antes de chamar a API', async () => {
     process.env.ANTHROPIC_API_KEY = 'sk-test';
     process.env.CHAT_DAILY_LIMIT_PER_IP = '2';
-    const service = new ChatService();
+    const service = buildChat();
     const create = jest.fn().mockResolvedValue({
       content: [{ type: 'text', text: 'oi' }],
     });
@@ -53,7 +72,7 @@ describe('ChatService', () => {
     });
     global.fetch = fetchMock;
     try {
-      const result = await new ChatService().sendMessage({ message: 'Oi' });
+      const result = await buildChat().sendMessage({ message: 'Oi' });
       expect(result).toEqual({ reply: 'Oi!', configured: true });
       const call = fetchMock.mock.calls[0] as [string, { body: string }];
       expect(call[0]).toBe('https://api.openai.com/v1/chat/completions');
@@ -95,7 +114,7 @@ describe('ChatService', () => {
       },
     };
     try {
-      const service = new ChatService(prisma as never);
+      const service = buildChat(prisma);
       await service.sendMessage({
         message: 'Quais quadras?',
         slug: 'arena-teste',
@@ -156,7 +175,7 @@ describe('ChatService', () => {
       },
     };
     try {
-      const service = new ChatService(prisma as never);
+      const service = buildChat(prisma);
       await service.sendMessage({ message: 'Horário?', slug: 'arena-teste' });
       const call = fetchMock.mock.calls[0] as [string, { body: string }];
       const system = (
@@ -205,19 +224,14 @@ describe('ChatService', () => {
       const prisma = {
         court: { findMany: jest.fn().mockResolvedValue([courtFor(date)]) },
       };
-      const text = await new ChatService(prisma as never).freeSlots(
-        'arena-teste',
-        date,
-      );
+      const text = await buildTools(prisma).freeSlots('arena-teste', date);
       expect(text).toContain('das 8h às 19h');
       expect(text).toContain('das 20h às 22h');
       expect(text).not.toContain('19h às 20h');
     });
 
     it('recusa data inválida, passada e além da janela de reservas', async () => {
-      const service = new ChatService({
-        court: { findMany: jest.fn() },
-      } as never);
+      const service = buildTools({ court: { findMany: jest.fn() } });
       await expect(service.freeSlots('a', 'amanhã')).resolves.toContain(
         'inválida',
       );
@@ -271,7 +285,7 @@ describe('ChatService', () => {
         court: { findMany: jest.fn().mockResolvedValue([courtFor(date)]) },
       };
       try {
-        const result = await new ChatService(prisma as never).sendMessage({
+        const result = await buildChat(prisma).sendMessage({
           message: 'Tem horário amanhã?',
           slug: 'arena-teste',
         });
@@ -312,9 +326,9 @@ describe('ChatService', () => {
         ],
         maintenanceBlocks: [],
       };
-      const service = new ChatService({
+      const service = buildTools({
         court: { findMany: jest.fn().mockResolvedValue([court]) },
-      } as never);
+      });
       const split = await service.priceQuote('a', date, '16:00', 120);
       expect(split).toContain('total R$ 140,00');
       expect(split).toContain('livre');
@@ -348,7 +362,7 @@ describe('ChatService', () => {
           days: [{ date: '2026-11-25', hours }],
         }),
       };
-      const service = new ChatService(undefined, weather as never);
+      const service = buildTools(undefined, weather);
       const text = await service.weatherSummary('2026-11-25', 19);
       expect(text).toContain('Open-Meteo');
       expect(text).toContain('chance máxima de chuva 70%');
@@ -360,7 +374,7 @@ describe('ChatService', () => {
     });
 
     it('sem a previsão ligada, a ferramenta não existe', async () => {
-      const service = new ChatService(undefined, { enabled: false } as never);
+      const service = buildTools(undefined, { enabled: false });
       await expect(service.weatherSummary('2026-11-25')).resolves.toContain(
         'indisponível',
       );

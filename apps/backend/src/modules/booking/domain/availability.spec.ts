@@ -3,8 +3,11 @@ import {
   hourLabel,
   mergeRanges,
   priceForWindow,
+  quoteRange,
   subtractRanges,
 } from './availability';
+import type { PriceRule } from '@prisma/client';
+import { priceForPeriod } from './price';
 
 describe('availability', () => {
   it('junta intervalos que se encostam', () => {
@@ -56,5 +59,16 @@ describe('availability', () => {
     ];
     expect(priceForWindow(rules, { start: 1000, end: 1200 })).toBe(60);
     expect(priceForWindow(rules, { start: 1100, end: 1200 })).toBe(80);
+  });
+
+  it('cobra pela mesma conta que o assistente informa, inclusive no meio centavo', () => {
+    // R$ 1,01 por 3h30 são 3,535: a ordem errada da conta arredondaria para 3,53.
+    const period = { start: 480, end: 690 };
+    const rule = { startMinute: 480, endMinute: 1320, pricePerHour: 1.01 };
+
+    expect(quoteRange([rule], period)?.total).toBe(3.54);
+    expect(
+      priceForPeriod([rule as unknown as PriceRule], period.start, period.end),
+    ).toBe(3.54);
   });
 });

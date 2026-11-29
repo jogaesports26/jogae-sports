@@ -1,6 +1,6 @@
 /**
- * Cálculo de horários livres de uma quadra em um dia, usado pela ferramenta
- * de consulta do assistente de IA. Funções puras (sem banco) para testar fácil.
+ * Horários livres e valor de um período em uma quadra. A reserva e o assistente usam
+ * estas mesmas contas. Funções puras (sem banco) para testar fácil.
  * Todos os horários são "minutos desde a meia-noite" no fuso do servidor.
  */
 
@@ -88,7 +88,7 @@ export function priceForWindow(
 }
 
 /**
- * Valor de um período, trecho a trecho das faixas de preço (mesma conta da reserva).
+ * Valor de um período, trecho a trecho das faixas de preço (é o valor cobrado).
  * `null` quando alguma parte do período está fora do funcionamento.
  */
 export function quoteRange(
@@ -104,7 +104,8 @@ export function quoteRange(
     );
     if (!rule) return null;
     const end = Math.min(rule.endMinute, period.end);
-    total += (rule.pricePerHour * (end - cursor)) / 60;
+    // Horas primeiro, depois o preço: mudar a ordem muda o centavo em alguns valores.
+    total += rule.pricePerHour * ((end - cursor) / 60);
     parts.push({ start: cursor, end, pricePerHour: rule.pricePerHour });
     cursor = end;
   }

@@ -3,17 +3,25 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../../../shared/database/prisma.service';
 import { CourtsService } from '../../courts/courts.service';
 import { calculateAvailableMinutes } from '../../courts/domain/available-minutes';
 import { PublicCourtService } from '../../courts/public-court.service';
 import type { Tenant } from '../../tenancy/tenant';
+import { AgendaRepository } from '../data/agenda.repository';
+
+/** Os sete dias a partir de `weekStart` (AAAA-MM-DD), no fuso do servidor. */
+function weekFrom(weekStart: string) {
+  const start = new Date(`${weekStart}T00:00:00`);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 7);
+  return { start, end };
+}
 
 /** Leituras da agenda: pública, do painel, de hoje, por código e resumo da semana. */
 @Injectable()
 export class AgendaService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly agenda: AgendaRepository,
     private readonly courtsService: CourtsService,
     private readonly publicCourts: PublicCourtService,
   ) {}
@@ -21,49 +29,13 @@ export class AgendaService {
   async getPublicAgenda(courtId: string, weekStart: string) {
     await this.publicCourts.getPublicCourt(courtId);
 
-    const start = new Date(`${weekStart}T00:00:00`);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 7);
-
+    const { start, end } = weekFrom(weekStart);
     const [
       reservations,
       maintenanceBlocks,
       priceRules,
       recurringMaintenanceBlocks,
-    ] = await Promise.all([
-      this.prisma.reservation.findMany({
-        where: {
-          courtId,
-          startsAt: { gte: start, lt: end },
-          status: { not: 'CANCELLED' },
-        },
-        select: { id: true, startsAt: true, endsAt: true, status: true },
-      }),
-      this.prisma.maintenanceBlock.findMany({
-        where: {
-          courtId,
-          startsAt: { gte: start, lt: end },
-          completedAt: null,
-        },
-        // Resposta pública: custo e motivo da manutenção são do estabelecimento.
-        select: { id: true, courtId: true, startsAt: true, endsAt: true },
-      }),
-      this.prisma.priceRule.findMany({
-        where: { courtId },
-        orderBy: [{ dayOfWeek: 'asc' }, { startMinute: 'asc' }],
-      }),
-      this.prisma.recurringMaintenanceBlock.findMany({
-        where: { courtId },
-        select: {
-          id: true,
-          courtId: true,
-          dayOfWeek: true,
-          startMinute: true,
-          endMinute: true,
-        },
-        orderBy: [{ dayOfWeek: 'asc' }, { startMinute: 'asc' }],
-      }),
-    ]);
+    ] = await this.agenda.publicWeek(courtId, start, end);
 
     return {
       reservations,
@@ -76,41 +48,13 @@ export class AgendaService {
   async getAgenda(courtId: string, tenant: Tenant, weekStart: string) {
     await this.courtsService.findOneOrThrow(courtId, tenant);
 
-    const start = new Date(`${weekStart}T00:00:00`);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 7);
-
+    const { start, end } = weekFrom(weekStart);
     const [
       reservations,
       maintenanceBlocks,
       priceRules,
       recurringMaintenanceBlocks,
-    ] = await Promise.all([
-      this.prisma.reservation.findMany({
-        where: { courtId, startsAt: { gte: start, lt: end } },
-        include: {
-          instructor: { select: { id: true, name: true } },
-          equipmentItems: true,
-        },
-        orderBy: { startsAt: 'asc' },
-      }),
-      this.prisma.maintenanceBlock.findMany({
-        where: {
-          courtId,
-          startsAt: { gte: start, lt: end },
-          completedAt: null,
-        },
-        orderBy: { startsAt: 'asc' },
-      }),
-      this.prisma.priceRule.findMany({
-        where: { courtId },
-        orderBy: [{ dayOfWeek: 'asc' }, { startMinute: 'asc' }],
-      }),
-      this.prisma.recurringMaintenanceBlock.findMany({
-        where: { courtId },
-        orderBy: [{ dayOfWeek: 'asc' }, { startMinute: 'asc' }],
-      }),
-    ]);
+    ] = await this.agenda.ownerWeek(courtId, start, end);
 
     return {
       reservations,
@@ -126,18 +70,11 @@ export class AgendaService {
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
 
-    return this.prisma.reservation.findMany({
-      where: {
-        court: { establishmentId: tenant.establishmentId },
-        startsAt: { gte: start, lt: end },
-        status: { not: 'CANCELLED' },
-      },
-      include: {
-        court: { select: { id: true, name: true } },
-        instructor: { select: { id: true, name: true } },
-      },
-      orderBy: { startsAt: 'asc' },
-    });
+    return this.agenda.activeOfEstablishment(
+      tenant.establishmentId,
+      start,
+      end,
+    );
   }
 
   /** Localiza a reserva pelo código curto do comprovante (8 primeiros caracteres do id), só entre as quadras da unidade. */
@@ -147,22 +84,10 @@ export class AgendaService {
         'Código inválido: use os 8 caracteres do comprovante',
       );
     }
-    const reservation = await this.prisma.reservation.findFirst({
-      where: {
-        id: { startsWith: code.toLowerCase() },
-        court: { establishmentId: tenant.establishmentId },
-      },
-      select: {
-        id: true,
-        courtId: true,
-        startsAt: true,
-        endsAt: true,
-        status: true,
-        guestName: true,
-        customer: { select: { name: true } },
-        court: { select: { name: true } },
-      },
-    });
+    const reservation = await this.agenda.findByIdPrefix(
+      tenant.establishmentId,
+      code.toLowerCase(),
+    );
     if (!reservation) throw new NotFoundException('Reserva não encontrada');
     return {
       id: reservation.id,
@@ -180,15 +105,9 @@ export class AgendaService {
    * Uma consulta de quadras e uma de reservas para todas, em vez de uma por quadra.
    */
   async getCourtsWeekSummary(tenant: Tenant) {
-    const courts = await this.prisma.court.findMany({
-      where: { establishmentId: tenant.establishmentId },
-      select: {
-        id: true,
-        priceRules: {
-          select: { dayOfWeek: true, startMinute: true, endMinute: true },
-        },
-      },
-    });
+    const courts = await this.agenda.courtsWithOpeningHours(
+      tenant.establishmentId,
+    );
     if (courts.length === 0) return [];
 
     const start = new Date();
@@ -196,14 +115,11 @@ export class AgendaService {
     const end = new Date(start);
     end.setDate(end.getDate() + 7);
 
-    const reservations = await this.prisma.reservation.findMany({
-      where: {
-        courtId: { in: courts.map((court) => court.id) },
-        startsAt: { gte: start, lt: end },
-        status: { not: 'CANCELLED' },
-      },
-      select: { courtId: true, startsAt: true, endsAt: true },
-    });
+    const reservations = await this.agenda.reservedPeriods(
+      courts.map((court) => court.id),
+      start,
+      end,
+    );
 
     return courts.map((court) => {
       const own = reservations.filter((r) => r.courtId === court.id);

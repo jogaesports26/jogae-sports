@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { PriceRule } from '@prisma/client';
+import { quoteRange } from './availability';
 
 export function toMinutesSinceMidnight(date: Date) {
   return date.getHours() * 60 + date.getMinutes();
@@ -13,30 +14,24 @@ export function assertSameDay(startsAt: Date, endsAt: Date) {
   }
 }
 
-/** Soma o preço de cada trecho do período. `rules`: as do dia, em ordem de início. */
+/** Preço cobrado pelo período. `rules`: as do dia, em ordem de início. */
 export function priceForPeriod(
   rules: PriceRule[],
   startMinute: number,
   endMinute: number,
 ): number {
-  let cursor = startMinute;
-  let total = 0;
-
-  while (cursor < endMinute) {
-    const rule = rules.find(
-      (r) => r.startMinute <= cursor && r.endMinute > cursor,
+  const quote = quoteRange(
+    rules.map((rule) => ({
+      startMinute: rule.startMinute,
+      endMinute: rule.endMinute,
+      pricePerHour: Number(rule.pricePerHour),
+    })),
+    { start: startMinute, end: endMinute },
+  );
+  if (!quote) {
+    throw new BadRequestException(
+      'Esse horário não está disponível para reserva nessa quadra',
     );
-    if (!rule) {
-      throw new BadRequestException(
-        'Esse horário não está disponível para reserva nessa quadra',
-      );
-    }
-
-    const segmentEnd = Math.min(rule.endMinute, endMinute);
-    const hours = (segmentEnd - cursor) / 60;
-    total += Number(rule.pricePerHour) * hours;
-    cursor = segmentEnd;
   }
-
-  return Math.round(total * 100) / 100;
+  return quote.total;
 }

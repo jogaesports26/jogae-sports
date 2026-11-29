@@ -3,21 +3,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../../../shared/database/prisma.service';
 import { CouponsService } from '../../catalog/coupons/coupons.service';
 import { EquipmentService } from '../../catalog/equipment/equipment.service';
 import { InstructorsService } from '../../catalog/instructors/instructors.service';
 import { CourtsService } from '../../courts/courts.service';
-import { lockCourt } from '../../courts/data/lock-court';
 import { WaitlistService } from '../../engagement/waitlist/waitlist.service';
 import { NotificationsService } from '../../notifications/notifications.service';
-import { ensureCustomer } from '../../customers/customer-record';
 import { BookingRepository } from '../data/booking.repository';
 import { applyDiscount } from '../domain/discount';
 import { assertMaxDuration, assertMinDuration } from '../domain/duration';
+import type { OwnerReservationInput, PeriodInput } from '../domain/inputs';
 import { CANCELLATION_MIN_NOTICE_MS } from '../domain/policy';
-import { CreateReservationDto } from '../http/dto/create-reservation.dto';
-import { RescheduleReservationDto } from '../http/dto/reschedule-reservation.dto';
 import { RescheduleService } from './reschedule.service';
 import type { Tenant } from '../../tenancy/tenant';
 
@@ -25,7 +21,6 @@ import type { Tenant } from '../../tenancy/tenant';
 @Injectable()
 export class OwnerBookingService {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly courtsService: CourtsService,
     private readonly bookings: BookingRepository,
     private readonly rescheduling: RescheduleService,
@@ -36,7 +31,7 @@ export class OwnerBookingService {
     private readonly equipmentService: EquipmentService,
   ) {}
 
-  async create(courtId: string, tenant: Tenant, dto: CreateReservationDto) {
+  async create(courtId: string, tenant: Tenant, dto: OwnerReservationInput) {
     const court = await this.courtsService.findOneOrThrow(courtId, tenant);
 
     const startsAt = new Date(dto.startsAt);
@@ -91,41 +86,23 @@ export class OwnerBookingService {
       );
     priceSnapshot = Math.round((priceSnapshot + equipmentTotal) * 100) / 100;
 
-    const reservation = await this.prisma.$transaction(async (tx) => {
-      // Trava a quadra: a conferência de conflito e a gravação acontecem sem concorrência.
-      await lockCourt(tx, courtId);
-      await this.bookings.assertNoConflict(tx, courtId, startsAt, endsAt);
-      if (couponId) {
-        await this.bookings.redeemCoupon(tx, couponId);
-      }
-
-      const customerId = await ensureCustomer(tx, {
+    const reservation = await this.bookings.createReservation(
+      {
+        // A quadra já foi conferida como sendo desta unidade.
         organizationId: tenant.organizationId,
-        phone: dto.guestPhone,
-        name: dto.guestName,
-      });
-
-      return tx.reservation.create({
-        data: {
-          customerId,
-          // A quadra já foi conferida como sendo desta unidade.
-          organizationId: tenant.organizationId,
-          courtId,
-          guestName: dto.guestName,
-          guestPhone: dto.guestPhone,
-          startsAt,
-          endsAt,
-          priceSnapshot,
-          instructorId: dto.instructorId,
-          couponId,
-          discountAmount,
-          equipmentItems: {
-            create: equipmentRecords,
-          },
-        },
-        include: { equipmentItems: true },
-      });
-    });
+        courtId,
+        guestName: dto.guestName,
+        guestPhone: dto.guestPhone,
+        startsAt,
+        endsAt,
+        priceSnapshot,
+        instructorId: dto.instructorId,
+        couponId,
+        discountAmount,
+      },
+      { phone: dto.guestPhone, name: dto.guestName },
+      equipmentRecords,
+    );
 
     await this.notificationsService.notifyReservationConfirmed(
       dto.guestPhone,
@@ -159,10 +136,7 @@ export class OwnerBookingService {
       );
     }
 
-    const updated = await this.prisma.reservation.update({
-      where: { id: reservationId },
-      data: { status: 'CANCELLED', cancelledAt: new Date() },
-    });
+    const updated = await this.bookings.markCancelled(reservationId);
 
     const phone = reservation.player?.phone ?? reservation.guestPhone;
     if (phone) {
@@ -186,7 +160,7 @@ export class OwnerBookingService {
     courtId: string,
     tenant: Tenant,
     reservationId: string,
-    dto: RescheduleReservationDto,
+    dto: PeriodInput,
   ) {
     const court = await this.courtsService.findOneOrThrow(courtId, tenant);
     const reservation = await this.findReservationOrThrow(
@@ -224,7 +198,7 @@ export class OwnerBookingService {
       oldEndsAt,
     );
 
-    return this.prisma.reservation.findUnique({ where: { id: reservationId } });
+    return this.bookings.findById(reservationId);
   }
 
   async updateStatus(
@@ -252,17 +226,11 @@ export class OwnerBookingService {
       );
     }
 
-    return this.prisma.reservation.update({
-      where: { id: reservationId },
-      data: { status },
-    });
+    return this.bookings.setStatus(reservationId, status);
   }
 
   private async findReservationOrThrow(courtId: string, reservationId: string) {
-    const reservation = await this.prisma.reservation.findFirst({
-      where: { id: reservationId, courtId },
-      include: { player: { select: { phone: true } } },
-    });
+    const reservation = await this.bookings.findOfCourt(courtId, reservationId);
 
     if (!reservation) {
       throw new NotFoundException('Reserva não encontrada');

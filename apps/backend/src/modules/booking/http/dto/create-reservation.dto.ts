@@ -9,8 +9,9 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ReservationEquipmentItemDto } from '../../../catalog/equipment/dto/reservation-equipment-item.dto';
+import type { OwnerReservationInput } from '../../domain/inputs';
 
-export class CreateReservationDto {
+export class CreateReservationDto implements OwnerReservationInput {
   @IsString()
   @MinLength(2)
   guestName: string;

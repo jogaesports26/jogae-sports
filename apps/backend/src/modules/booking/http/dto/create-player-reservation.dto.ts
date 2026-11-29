@@ -8,8 +8,9 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ReservationEquipmentItemDto } from '../../../catalog/equipment/dto/reservation-equipment-item.dto';
+import type { PlayerReservationInput } from '../../domain/inputs';
 
-export class CreatePlayerReservationDto {
+export class CreatePlayerReservationDto implements PlayerReservationInput {
   @IsISO8601()
   startsAt: string;
 

@@ -1,19 +1,18 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
-import { PrismaService } from '../../../shared/database/prisma.service';
 import { round2 } from '../../../shared/money';
 import { CouponsService } from '../../catalog/coupons/coupons.service';
-import { lockCourt } from '../../courts/data/lock-court';
-import { BookingRepository } from '../data/booking.repository';
+import {
+  BookingRepository,
+  type PricedReservation,
+} from '../data/booking.repository';
 import { applyDiscount } from '../domain/discount';
 import { assertMaxDuration, assertMinDuration } from '../domain/duration';
-import { RescheduleReservationDto } from '../http/dto/reschedule-reservation.dto';
+import type { PeriodInput } from '../domain/inputs';
 
 /** Remarcação, igual para o jogador e para o estabelecimento (só o preço muda de regra). */
 @Injectable()
 export class RescheduleService {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly bookings: BookingRepository,
     private readonly couponsService: CouponsService,
   ) {}
@@ -21,7 +20,7 @@ export class RescheduleService {
   async validateAndApplyReschedule(
     reservation: { id: string; courtId: string; startsAt: Date; endsAt: Date },
     court: { minBookingMinutes: number; maxBookingMinutes?: number | null },
-    dto: RescheduleReservationDto,
+    dto: PeriodInput,
     reprice: boolean,
   ) {
     const startsAt = new Date(dto.startsAt);
@@ -55,28 +54,14 @@ export class RescheduleService {
       endsAt,
     );
 
-    await this.prisma.$transaction(async (tx) => {
-      await lockCourt(tx, reservation.courtId);
-      await this.bookings.assertNoConflict(
-        tx,
-        reservation.courtId,
-        startsAt,
-        endsAt,
-        reservation.id,
-      );
-      await tx.reservation.update({
-        where: { id: reservation.id },
-        data: {
-          startsAt,
-          endsAt,
-          // O lembrete precisa ser enviado de novo para o novo horário.
-          reminderSentAt: null,
-          ...(reprice
-            ? await this.repriceReservation(tx, reservation.id, basePrice)
-            : {}),
-        },
-      });
-    });
+    await this.bookings.moveReservation(
+      reservation,
+      startsAt,
+      endsAt,
+      reprice
+        ? (current) => this.repriceReservation(current, basePrice)
+        : undefined,
+    );
 
     return {
       startsAt,
@@ -87,18 +72,7 @@ export class RescheduleService {
   }
 
   /** Novo valor: preço do horário, menos o cupom já usado na reserva, mais os equipamentos. */
-  private async repriceReservation(
-    tx: Prisma.TransactionClient,
-    reservationId: string,
-    basePrice: number,
-  ) {
-    const current = await tx.reservation.findUniqueOrThrow({
-      where: { id: reservationId },
-      select: {
-        coupon: true,
-        equipmentItems: { select: { unitPrice: true, quantity: true } },
-      },
-    });
+  private repriceReservation(current: PricedReservation, basePrice: number) {
     const discounted = current.coupon
       ? applyDiscount(this.couponsService, current.coupon, basePrice)
       : null;

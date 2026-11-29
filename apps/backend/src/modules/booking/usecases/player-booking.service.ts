@@ -4,30 +4,27 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { PrismaService } from '../../../shared/database/prisma.service';
 import { CouponsService } from '../../catalog/coupons/coupons.service';
-import { ReservationEquipmentItemDto } from '../../catalog/equipment/dto/reservation-equipment-item.dto';
 import { EquipmentService } from '../../catalog/equipment/equipment.service';
-import { lockCourt } from '../../courts/data/lock-court';
 import { PublicCourtService } from '../../courts/public-court.service';
 import { WaitlistService } from '../../engagement/waitlist/waitlist.service';
 import { NotificationsService } from '../../notifications/notifications.service';
-import { ensureCustomer } from '../../customers/customer-record';
 import { assertAcceptingBookings } from '../../tenancy/assert-accepting-bookings';
+import { AgendaRepository } from '../data/agenda.repository';
 import { BookingRepository } from '../data/booking.repository';
 import { applyDiscount } from '../domain/discount';
 import { assertMaxDuration, assertMinDuration } from '../domain/duration';
+import type { EquipmentItemInput, PeriodInput } from '../domain/inputs';
 import { CANCELLATION_MIN_NOTICE_MS } from '../domain/policy';
-import { RescheduleReservationDto } from '../http/dto/reschedule-reservation.dto';
 import { RescheduleService } from './reschedule.service';
 
 /** O que o jogador faz com as próprias reservas. */
 @Injectable()
 export class PlayerBookingService {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly publicCourts: PublicCourtService,
     private readonly bookings: BookingRepository,
+    private readonly agenda: AgendaRepository,
     private readonly rescheduling: RescheduleService,
     private readonly notificationsService: NotificationsService,
     private readonly waitlistService: WaitlistService,
@@ -41,13 +38,11 @@ export class PlayerBookingService {
     startsAtIso: string,
     endsAtIso: string,
     couponCode?: string,
-    equipmentItems?: ReservationEquipmentItemDto[],
+    equipmentItems?: EquipmentItemInput[],
   ) {
     const court = await this.publicCourts.getPublicCourt(courtId);
 
-    const player = await this.prisma.player.findUnique({
-      where: { id: playerId },
-    });
+    const player = await this.bookings.findPlayer(playerId);
     if (!player) {
       throw new UnauthorizedException('Sessão do jogador expirada');
     }
@@ -100,39 +95,20 @@ export class PlayerBookingService {
       await this.bookings.organizationOf(courtId);
     assertAcceptingBookings(status);
 
-    const reservation = await this.prisma.$transaction(async (tx) => {
-      // Trava a quadra: a conferência de conflito e a gravação acontecem sem concorrência.
-      await lockCourt(tx, courtId);
-      await this.bookings.assertNoConflict(tx, courtId, startsAt, endsAt);
-      if (couponId) {
-        await this.bookings.redeemCoupon(tx, couponId);
-      }
-
-      const customerId = await ensureCustomer(tx, {
+    const reservation = await this.bookings.createReservation(
+      {
         organizationId,
-        phone: player.phone,
-        name: player.name,
+        courtId,
         playerId,
-      });
-
-      return tx.reservation.create({
-        data: {
-          customerId,
-          organizationId,
-          courtId,
-          playerId,
-          startsAt,
-          endsAt,
-          priceSnapshot,
-          couponId,
-          discountAmount,
-          equipmentItems: {
-            create: equipmentRecords,
-          },
-        },
-        include: { equipmentItems: true },
-      });
-    });
+        startsAt,
+        endsAt,
+        priceSnapshot,
+        couponId,
+        discountAmount,
+      },
+      { phone: player.phone, name: player.name, playerId },
+      equipmentRecords,
+    );
 
     await this.notificationsService.notifyReservationConfirmed(
       player.phone,
@@ -145,13 +121,10 @@ export class PlayerBookingService {
   }
 
   async cancelForPlayer(playerId: string, reservationId: string) {
-    const reservation = await this.prisma.reservation.findFirst({
-      where: { id: reservationId, playerId },
-      include: {
-        court: { select: { name: true } },
-        player: { select: { phone: true } },
-      },
-    });
+    const reservation = await this.bookings.findOfPlayer(
+      playerId,
+      reservationId,
+    );
 
     if (!reservation) {
       throw new NotFoundException('Reserva não encontrada');
@@ -172,10 +145,7 @@ export class PlayerBookingService {
       );
     }
 
-    const updated = await this.prisma.reservation.update({
-      where: { id: reservationId },
-      data: { status: 'CANCELLED', cancelledAt: new Date() },
-    });
+    const updated = await this.bookings.markCancelled(reservationId);
 
     if (reservation.player) {
       await this.notificationsService.notifyReservationCancelled(
@@ -197,15 +167,12 @@ export class PlayerBookingService {
   async rescheduleForPlayer(
     playerId: string,
     reservationId: string,
-    dto: RescheduleReservationDto,
+    dto: PeriodInput,
   ) {
-    const reservation = await this.prisma.reservation.findFirst({
-      where: { id: reservationId, playerId },
-      include: {
-        court: { select: { name: true } },
-        player: { select: { phone: true } },
-      },
-    });
+    const reservation = await this.bookings.findOfPlayer(
+      playerId,
+      reservationId,
+    );
 
     if (!reservation) {
       throw new NotFoundException('Reserva não encontrada');
@@ -255,25 +222,11 @@ export class PlayerBookingService {
       oldEndsAt,
     );
 
-    return this.prisma.reservation.findUnique({ where: { id: reservationId } });
+    return this.bookings.findById(reservationId);
   }
 
   async getPlayerReservations(playerId: string) {
-    const reservations = await this.prisma.reservation.findMany({
-      where: { playerId },
-      include: {
-        court: {
-          select: {
-            id: true,
-            name: true,
-            establishment: { select: { name: true, slug: true } },
-          },
-        },
-        review: { select: { id: true, rating: true, comment: true } },
-        equipmentItems: true,
-      },
-      orderBy: { startsAt: 'desc' },
-    });
+    const reservations = await this.agenda.ofPlayer(playerId);
 
     return reservations.map(({ court, ...reservation }) => ({
       ...reservation,
