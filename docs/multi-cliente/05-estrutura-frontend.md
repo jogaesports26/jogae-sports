@@ -16,6 +16,15 @@ apps/frontend/src/
 
 Cada pasta de `features/` guarda as próprias telas, componentes, estilos e chamadas à API. Os testes continuam em `edge/`.
 
+## Telas de reserva e de preços (29/11/2026)
+
+| Tela | Página | Partes |
+|---|---|---|
+| Quadra pública (reserva) | `booking/CourtBookingPage.tsx` | `booking/court-page/`: carregamento, contas do dia (`daySlots.ts`), fotos, resumo, dia e duração, horários, barra de confirmação, avaliações |
+| Preços & disponibilidade | `courts/CourtPricingPage.tsx` | `courts/pricing/`: um hook por bloco que salva, um componente por seção, conferências em `drafts.ts` |
+
+O HTML das duas telas, em 39 situações, e os pedidos enviados ao salvar saíram iguais antes e depois, num navegador com a API simulada.
+
 ## Teste das telas contra o backend novo
 
 Imagens construídas, banco descartável com o seed, navegador automático (28/11/2026): login de dono, as telas do painel, cadastro de funcionário pela tela Equipe, login desse funcionário, lojinha, página da quadra e "minhas reservas" com login de jogador abriram sem erro de página. Não foram exercitados pela tela: criar, remarcar e cancelar reserva, nem salvar configurações.
@@ -47,4 +56,3 @@ Na tela Clientes, abrir um cliente permite corrigir o **nome**, informar a **dat
 
 - "Cliente desde" usa a primeira reserva do histórico, mesmo que ela ainda esteja no futuro.
 
-- Telas grandes (reserva e preços) seguem num arquivo só.

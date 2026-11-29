@@ -8,7 +8,9 @@
 6. [Operação de clientes](06-operacao-de-clientes.md): suspender, reativar e registro de ações.
 7. [Ambiente de teste](07-ambiente-de-teste.md): como subir, acessar e desligar.
 
-## Situação (28/11/2026)
+## Situação (29/11/2026)
+
+O trabalho está salvo em commits locais na branch `claude/jogae-multi-tenant-arch-47f820`; **nada foi enviado ao GitHub nem publicado**.
 
 | Etapa | Estado |
 |---|---|
@@ -16,7 +18,7 @@
 | 1. Rede de testes | pronta: `npm run test:isolation` em `apps/backend` (precisa de Docker) |
 | 2. Expandir o banco | publicada em 28/11/2026, depois de ensaio em cópia do backup; conferências de integridade todas em zero |
 | Correções pós-revisão | código de login e link de senha de uso único, código guardado só como HMAC (prontas, **não publicadas**) |
-| A. Arrumar a casa | pronta na branch, **não publicada**: ver [estrutura do backend](04-estrutura-backend.md) |
+| A. Arrumar a casa | pronta na branch, **não publicada**, com as pendências de organização concluídas em 29/11/2026: ver [backend](04-estrutura-backend.md) e [frontend](05-estrutura-frontend.md) |
 | B. Modelo novo | pronta na branch (B1 a B4), **não publicada**; publica junto com a etapa C |
 | C. Telas | C1 (frontend por assunto), C2 (equipe e papéis) e C3 (ficha do cliente) prontas na branch; C4 (convites) **pulada**, [revisar no final](#revisar-no-final) |
 | D. Primeiro cliente | D1 (suspender e reativar), D2 (registro de ações) e D3 (ambiente de teste) prontas na branch; faltam isolamento no banco (RLS) e backup fora do servidor |
