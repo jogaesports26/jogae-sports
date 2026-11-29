@@ -6,9 +6,10 @@ import { PrismaClient, type OrganizationStatus } from '@prisma/client';
  *   node dist/cli/organization.js suspend <slug> "motivo"
  *   node dist/cli/organization.js activate <slug> "motivo"
  *   node dist/cli/organization.js history <slug>
+ *   node dist/cli/organization.js demo <slug> on|off     conta de demonstração, fora dos números
  */
 const USAGE =
-  'uso: list | suspend <slug> "motivo" | activate <slug> "motivo" | history <slug>';
+  'uso: list | suspend <slug> "motivo" | activate <slug> "motivo" | history <slug> | demo <slug> on|off';
 
 export async function runOrganizationCommand(
   prisma: PrismaClient,
@@ -19,14 +20,16 @@ export async function runOrganizationCommand(
     const units = await prisma.establishment.findMany({
       orderBy: { createdAt: 'asc' },
       include: {
-        organization: { select: { name: true, status: true } },
+        organization: { select: { name: true, status: true, isDemo: true } },
         _count: { select: { courts: true } },
       },
     });
     for (const unit of units) {
       print(
         [
-          unit.organization.status,
+          unit.organization.isDemo
+            ? `${unit.organization.status} (demonstração)`
+            : unit.organization.status,
           unit.slug ?? '(sem link)',
           unit.organization.name,
           `${unit._count.courts} quadra(s)`,
@@ -36,7 +39,7 @@ export async function runOrganizationCommand(
     return;
   }
 
-  if (!slug || !['suspend', 'activate', 'history'].includes(command)) {
+  if (!slug || !['suspend', 'activate', 'history', 'demo'].includes(command)) {
     throw new Error(USAGE);
   }
   const unit = await prisma.establishment.findUnique({
@@ -65,6 +68,17 @@ export async function runOrganizationCommand(
       );
     }
     if (entries.length === 0) print('Nenhum registro.');
+    return;
+  }
+
+  if (command === 'demo') {
+    const value = rest[0];
+    if (value !== 'on' && value !== 'off') throw new Error(USAGE);
+    await prisma.organization.update({
+      where: { id: organizationId },
+      data: { isDemo: value === 'on' },
+    });
+    print(`${slug}: demonstração ${value === 'on' ? 'sim' : 'não'}`);
     return;
   }
 

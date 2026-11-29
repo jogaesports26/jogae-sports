@@ -1,6 +1,6 @@
 # 9. Painel do Dono: plano da fase 1
 
-Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Etapa 1 (acesso) pronta na branch**, não publicada; ainda não há tela. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
+Área da plataforma em `/plataforma`, só para quem opera o Jogaê. Plano aprovado em 29/11/2026, com as recomendações de 9.9. **Etapas 1 (acesso) e 2 (números) prontas na branch**, não publicadas; ainda não há tela. Desenho das telas (privado): https://claude.ai/artifact/5SLyChLP4FPxevFjbHvRec
 
 ## 9.1 O que entra
 
@@ -29,15 +29,16 @@ Difere de [2.5](02-arquitetura-alvo.md), que previa um `platformRole` no `User`:
 
 ## 9.3 Privacidade garantida pelo banco
 
-A área da plataforma **não declara escopo** para ler: com o [isolamento no banco](08-isolamento-no-banco.md), qualquer consulta direta volta vazia. Os dados saem de funções do banco que só devolvem o permitido (`SECURITY DEFINER`, `search_path` fixo, execução só para `jogae_app`):
+A área da plataforma não lê tabela de arena: com o [isolamento no banco](08-isolamento-no-banco.md), consulta direta no escopo dela volta vazia. Os dados saem de funções do banco (`SECURITY DEFINER`, `search_path` fixo, execução só para `jogae_app`) que **só respondem no escopo da plataforma**:
 
-| Função | Devolve |
-|---|---|
-| `platform_overview(de, até)` | totais, reservas por semana, caminho até a primeira reserva |
-| `platform_organizations()` | uma linha por organização: nome, link, situação, contagens, última reserva, nome e e-mail do proprietário |
-| `platform_organization(id)` | unidade, quadras (nome, esporte, tem preço) e quantas pessoas por papel |
+| Função | Devolve | Estado |
+|---|---|---|
+| `platform_organizations(...)` | uma linha por organização: nome, link, situação, contagens, valores, última reserva, nome e e-mail do proprietário | pronta |
+| `platform_players(...)` | quantos jogadores no período e quantos são novos | pronta |
+| `platform_weekly(...)` | reservas por semana | pronta |
+| `platform_organization(id)` | unidade, quadras (nome, esporte, tem preço) e quantas pessoas por papel | etapa 3 |
 
-Nenhuma devolve reserva, cliente final, telefone de jogador ou anotação. Suspender e reativar usam o escopo só daquela organização. O histórico mostra o registro de ações dela, sem o conteúdo das ações da equipe além do que o `AuditLog` já grava.
+Nenhuma devolve reserva, cliente final, telefone de jogador ou anotação. Suspender e reativar usarão o escopo só daquela organização.
 
 Limite: as funções protegem contra consulta errada, não contra quem execute código dentro da API.
 
@@ -47,8 +48,8 @@ Limite: as funções protegem contra consulta errada, não contra quem execute c
 |---|---|
 | `POST /platform/auth/login`, `POST /platform/auth/verify` | `/plataforma` |
 | `GET /platform/me` | todas |
-| `GET /platform/overview?dias=30` | `/plataforma/visao-geral` |
-| `GET /platform/organizations` | `/plataforma/clientes` |
+| `GET /platform/overview?dias=30\|90\|365` | `/plataforma/visao-geral` |
+| `GET /platform/organizations?situacao=&q=&pagina=` | `/plataforma/clientes` |
 | `GET /platform/organizations/:id` e `/history` | `/plataforma/clientes/:id` |
 | `POST /platform/organizations/:id/suspend` e `/activate` | ficha do cliente |
 
@@ -56,7 +57,7 @@ No front, `features/platform/`, carregado só quando alguém abre `/plataforma` 
 
 ## 9.5 O que cada número quer dizer
 
-Datas no fuso de São Paulo; período padrão de 30 dias.
+Datas no fuso de São Paulo; período padrão de 30 dias, contando hoje inteiro e comparado com o anterior do mesmo tamanho. O gráfico semanal mostra 12 semanas e inclui, na semana atual, o que está marcado até domingo. `demonstracao=true` inclui as contas de demonstração.
 
 | Número | Regra |
 |---|---|
@@ -76,7 +77,7 @@ Cada etapa termina com testes e um commit local.
 | Etapa | Entrega | Pronta quando |
 |---|---|---|
 | 1. Acesso ✔ | tabela, comando, login em dois passos, proteção das rotas | testes: senha e código errados, bloqueio, código repetido, sessão expirada ou desativada; token de arena recusado na plataforma e o contrário |
-| 2. Números | funções do banco, visão geral e lista | números conferidos com dados montados no teste; sem escopo, consulta direta na plataforma volta vazia; nenhuma resposta contém telefone ou nome de cliente final |
+| 2. Números ✔ | funções do banco, visão geral e lista | números conferidos com dados montados no teste; sem escopo, consulta direta na plataforma volta vazia; nenhuma resposta contém telefone ou nome de cliente final |
 | 3. Ações | ficha, histórico, suspender e reativar | arena suspensa deixa de aceitar reserva e volta ao reativar; motivo registrado |
 | 4. Telas | login, visão geral, clientes e ficha, como no desenho | fluxo completo em navegador, em 375, 768 e 1280 px, com teclado |
 | 5. Ensaio | ambiente de teste e cópia do backup | migração sobre a cópia sem perda; restauração em servidor novo |

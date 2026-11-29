@@ -9,9 +9,12 @@ docker exec jogae-api node dist/cli/organization.js list
 docker exec jogae-api node dist/cli/organization.js suspend <link> "motivo"
 docker exec jogae-api node dist/cli/organization.js activate <link> "motivo"
 docker exec jogae-api node dist/cli/organization.js history <link>
+docker exec jogae-api node dist/cli/organization.js demo <link> on|off
 ```
 
 `<link>` é o endereço da lojinha (por exemplo `arena-green`). O motivo é obrigatório e fica no registro.
+
+`demo on` marca uma conta de demonstração, que deixa de entrar nos números do [Painel do Dono](09-painel-do-dono.md). O seed já cria as contas dele marcadas.
 
 ## Efeito da suspensão
 

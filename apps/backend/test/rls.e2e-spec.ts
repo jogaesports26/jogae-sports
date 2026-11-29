@@ -464,15 +464,17 @@ describe('isolamento no banco (RLS)', () => {
             ...(Reflect.getMetadata('__guards__', handler) ?? []),
           ].map((g: { name: string }) => g.name);
           const tenant = guards.includes('PermissionsGuard');
+          // A plataforma não declara escopo de arena: lê só pelas funções dela.
+          const platform = guards.includes('PlatformAuthGuard');
           const cross = Boolean(
             Reflect.getMetadata(CROSS_TENANT, handler) ??
             Reflect.getMetadata(CROSS_TENANT, type),
           );
           const id = `${type.name}.${name}`;
-          if (tenant && cross) both.push(id);
+          if ((tenant || platform) && cross) both.push(id);
           const exempt =
             noTenantData.includes(id) || noTenantData.includes(type.name);
-          if (!tenant && !cross && !exempt) undeclared.push(id);
+          if (!tenant && !platform && !cross && !exempt) undeclared.push(id);
         }
       }
     }

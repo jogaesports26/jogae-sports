@@ -531,9 +531,9 @@ async function seedEstablishment(spec: EstablishmentSeed, playersByPhone: Map<st
 
   const link = await prisma.membership.findFirst({ where: { userId: owner.id, role: 'OWNER' } });
   const organization = link
-    ? await prisma.organization.update({ where: { id: link.organizationId }, data: { name: spec.establishmentName } })
+    ? await prisma.organization.update({ where: { id: link.organizationId }, data: { name: spec.establishmentName, isDemo: true } })
     : await prisma.organization.create({
-        data: { name: spec.establishmentName, memberships: { create: { userId: owner.id, role: 'OWNER' } } },
+        data: { isDemo: true, name: spec.establishmentName, memberships: { create: { userId: owner.id, role: 'OWNER' } } },
       });
   const profile = {
     name: spec.establishmentName,

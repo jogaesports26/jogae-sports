@@ -306,6 +306,8 @@ model Organization {
   name      String
   /// Suspensa: o painel só consulta e a lojinha não aceita reservas. Nada é apagado.
   status    OrganizationStatus @default(ACTIVE)
+  /// Conta de demonstração: fica fora dos números da plataforma.
+  isDemo Boolean @default(false)
   createdAt DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
 

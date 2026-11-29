@@ -82,6 +82,7 @@ describe('acesso à plataforma', () => {
     db = app.get(PrismaService);
     api = client(app);
     arena = await createTenant(api, 'plat');
+    await owner.platformAdmin.deleteMany();
     await newCredentials('create');
   }, 30_000);
 
